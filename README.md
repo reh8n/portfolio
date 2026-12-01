@@ -6,6 +6,7 @@ Personal portfolio. Self-contained HTML pages: no build step, no dependencies, n
 | --- | --- |
 | `index.html` | The home page: hero, project cards, experience, footer |
 | `prospector.html` | Case study page for Prospector |
+| `lively.html` | Case study page for Lively, with the Mac download link |
 | `tools/build-artifact.py` | Builds a single-file copy for publishing as a Claude Artifact |
 | `img/` | Project screenshots, served as WebP |
 | `og.png` | 1200×630 link-preview image for LinkedIn, WhatsApp, iMessage |
