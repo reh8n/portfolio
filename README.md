@@ -1,78 +1,94 @@
 # rehan-ali-labs.org
 
-Personal portfolio. Self-contained HTML pages: no build step, no dependencies, no framework.
+Personal portfolio. Plain HTML, CSS and JavaScript: no framework, no dependencies, and nothing for Netlify to build.
 
-| File | What it is |
+## How it is put together
+
+Ten pages share one nav and footer, so the pages are stamped out by a small script.
+
+| Path | What it is |
 | --- | --- |
-| `index.html` | The home page: hero, project cards, experience, footer |
-| `prospector.html` | Case study page for Prospector |
-| `lively.html` | Case study page for Lively, with the Mac download link |
-| `tools/build-artifact.py` | Builds a single-file copy for publishing as a Claude Artifact |
-| `img/` | Project screenshots, served as WebP |
-| `og.png` | 1200×630 link-preview image for LinkedIn, WhatsApp, iMessage |
-| `netlify.toml` | Security headers, caching rules, `/index.html` → `/` redirect |
-| `robots.txt` | Allows all crawlers |
+| `src/layout.html` | The shell every page gets: head, nav, theme lamp |
+| `src/footer.html` | The shared footer |
+| `src/pages/*.html` | One file per page: a short comment block of settings, then the page body |
+| `tools/build.py` | Wraps each page in the layout and writes it to the repo root |
+| `*.html` in the root | **Generated.** What Netlify serves. Do not edit these by hand |
+| `css/site.css` | All shared styles, light and dark tokens at the top |
+| `css/case.css` | Styles for the case study pages (Lively, Prospector) |
+| `js/site.js` | Theme lamp, rise-in on scroll, contact form |
+| `js/home.js` | Home page: the opening sequence and the curved carousel |
+| `fonts/` | Prompt, self-hosted (SIL Open Font License) |
+| `img/tiles/` | 1280×800 pictures for the home carousel and the Projects page |
+| `img/lab/` | Screenshots for the Lab page |
+| `tools/build-artifact.py` | Builds a single-file copy of the home page for a Claude Artifact |
+| `netlify.toml` | Security headers, caching, `/index.html` → `/` redirect |
+
+## Changing something
+
+```bash
+python3 tools/build.py
+```
+
+Edit files in `src/`, `css/` or `js/`, run that, and commit both the source and the generated pages. To look at it locally:
+
+```bash
+python3 -m http.server 4173
+```
+
+Then open http://localhost:4173/ .
 
 ## Deploying
 
-Netlify is connected to this repo. **Any push to `main` deploys automatically**, usually live within a minute. There is nothing to build and nothing to drag.
+Netlify is connected to this repo. **Any push to `main` deploys automatically.** There is no build command; Netlify publishes the repo root as it is.
 
-```bash
-git add -A
-git commit -m "Add <project name>"
-git push
-```
+## The home page
+
+1. "Rehan Ali" comes out of a blur in the middle of an empty page.
+2. It falls back in z-space and lands in the centre of the nav.
+3. The nav pill, its icons and the theme lamp arrive around it.
+4. The project carousel sweeps in from the right along its curve.
+
+The sequence plays once per browser tab (a `sessionStorage` flag), is skipped for people who ask for reduced motion, and any key, click or scroll jumps to the end. To replay it, open the site in a new tab.
+
+The carousel cuts each picture into vertical strips and lays them on the inside of a cylinder (`js/home.js`). Drag it, scroll sideways, or use the arrow keys. Without JavaScript it is a plain row of pictures.
 
 ## Adding a project
 
-Every project is one `<a class="project-card rise">` block inside `<section class="section-projects">`. Copy the nearest existing card and change four things:
+1. Make a 1280×800 WebP and save it in `img/tiles/`.
+2. Add a `<a class="tile">` to `src/pages/index.html`. Keep the number in `<b>` in order.
+3. Add a `work-item` block to `src/pages/projects.html` with a matching `id`.
+4. Run `python3 tools/build.py`.
 
-1. **`href`** on the opening `<a>`, where the card links to. If there is no link yet, use `<article class="project-card rise">` … `</article>` instead and the card renders unclickable.
-2. **`<h3 class="text-projectcard-title">`** is the project name.
-3. **`<p class="text-projectcard-description">`** holds the role and year in `<span class="text-projectcard-description-company">`; the rest is one or two sentences.
-4. **`<div class="mock">`** is the illustration inside the card. Reuse a `.panel` layout from another card and swap the numbers, or use a `.shots` carousel of real screenshots as SaveMyPrinter does.
+## Adding a page
 
-Then give the card its own colour wash. In the CSS, near the other `.c-*` rules, add:
+Create `src/pages/name.html` starting with:
 
-```css
-.c-yourproject { background:
-    radial-gradient(circle at 50% 0, rgba(R,G,B,.22), transparent 70%); }
+```html
+<!--
+title: Name, Rehan Ali
+description: One sentence for search results and link previews.
+page: name
+-->
 ```
 
-and reference it as `<div class="project-card-colour c-yourproject"></div>`.
+`page` decides which nav item is marked current. To put the page in the nav, add a link in `src/layout.html` with the same `data-page`. Keep three icons each side of the name so the name stays in the centre.
 
-Cards are a fixed 588px tall on desktop and grow to fit on mobile, so keep the mock compact: roughly five rows of content is the ceiling.
+## Contact form
+
+`contact.html` uses Netlify Forms (`data-netlify="true"`). Netlify finds the form at deploy time and submissions appear in the Netlify dashboard under Forms. Turn on email notifications there. The form cannot be tested on a local server.
+
+## Design notes
+
+- Light by default, dark through the lamp at the top right. The choice is saved in `localStorage`.
+- Type is Prompt, weights 400 to 700.
+- Colours are tokens at the top of `css/site.css`. `--muted` clears 4.5:1 on the background in both themes; `--faint` does not and is for decoration only.
+- Prose uses no em dashes and no en dashes. Write year ranges as "2027 to 2028".
+- `og.png` (the link-preview image) still shows the old dark design and needs regenerating.
 
 ## Publishing a preview
-
-An artifact publish carries exactly one HTML file, so relative images and page links break in it. Rebuild the single-file copy first:
 
 ```bash
 python3 tools/build-artifact.py
 ```
 
-It writes `dist/artifact.html` with every image inlined as a data URI, `loading="lazy"` stripped (pointless once the bytes are in the document, and some renderers never fire it), and internal page links repointed at the live site. Production files are untouched. Re-run it after changing any image or adding a page.
-
-`dist/` is ignored by git; it is a build output, not source.
-
-## Case study pages
-
-A project with more to say than a card gets its own page, `<project>.html`, linked from its card. `prospector.html` is the pattern: hero with tagline, tech pills and a repo button, then problem, build, numbered steps, decision cards, testing, a captioned gallery and a closing call to action.
-
-Each page repeats the token block and the shared components (nav, footer, `.frame`, buttons) so it stays self-contained and independently openable. **If you change a token, change it in every page.** That duplication is the deliberate price of having no build step; if the page count grows past three or four, extract a shared stylesheet instead.
-
-Two things a long-form page needs that the card index does not: a scrim behind the fixed nav (`\.nav-bar::before`), because prose scrolls underneath it, and `scroll-margin-top` on sections so anchored links do not land under the bar.
-
-## Design notes
-
-The visual language is deliberately dark-only: `#101010` ground, `#F2F2F2` text, `#3D3D3D` card borders, cards on `linear-gradient(190deg, #252525, #101010)`. Do not add a light theme; the design is committed to one world.
-
-Type is Neue Montreal with a Gloock italic accent, falling back to Helvetica Neue and Georgia Italic where those are not installed.
-
-## Regenerating the share image
-
-`og.png` is produced by a Pillow script using macOS system fonts (`HelveticaNeue.ttc`, index 10 = Medium upright). Regenerate it whenever the name or headline changes, otherwise link previews go stale.
-
-Prose on this site uses no em dashes and no en dashes. Use a colon, a comma, or a full stop, and write year ranges as "2027 to 2028".
-
-Body text must clear 4.5:1 against the background. On this palette `--fg-50` is 4.9:1 and passes; `--fg-30` is 2.5:1 and is for decorative labels only, never for a sentence the reader needs.
+Writes `dist/artifact.html`: the home page with every image, stylesheet, font and script inlined, and page links pointed at the live site. `dist/` is ignored by git.
