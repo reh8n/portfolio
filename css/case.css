@@ -1,0 +1,70 @@
+/* Case study pages (lively.html, prospector.html). Everything is scoped to .case. */
+
+.case { flex: 1; padding-bottom: clamp(72px, 10vw, 128px); }
+.case .wrap { max-width: 906px; margin: 0 auto; padding-inline: var(--gutter); }
+.case section { padding-top: clamp(60px, 8vw, 92px); scroll-margin-top: 104px; }
+.case .section-hero { padding-top: clamp(118px, 17vh, 168px); }
+.case .hero-bg-gradient { display: none; }
+
+.case .back { display: flex; width: fit-content; align-items: center; gap: 8px; margin-bottom: 26px; color: var(--muted); font-size: 14.5px; font-weight: 500; text-decoration: none; transition: color .2s; }
+.case .back svg { width: 16px; height: 16px; transition: transform .3s var(--ease-out); }
+.case .back:hover { color: var(--ink); }
+.case .back:hover svg { transform: translateX(-3px); }
+
+.case .eyebrow { display: flex; margin-bottom: 18px; }
+.case h1 { font-weight: 700; font-size: clamp(54px, 10vw, 128px); line-height: .92; letter-spacing: -.05em; text-wrap: balance; }
+.case .tagline { margin-top: 20px; max-width: 30ch; color: var(--ink-2); font-size: clamp(19px, 2.3vw, 25px); line-height: 1.35; font-weight: 500; letter-spacing: -.01em; }
+
+.case .tags { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 28px; }
+.case .tags li { display: inline-flex; align-items: center; min-height: 32px; padding: 0 13px; border-radius: 999px; background: var(--surface-2); color: var(--ink-2); font-size: 13.5px; font-weight: 500; }
+
+.case .btn { margin-top: 30px; background: var(--pill); color: var(--ink); }
+.case .btn.primary { background: var(--ink); color: var(--on-ink); }
+.case .btn svg { width: 14px; height: 14px; }
+.case .btn-row { margin-top: 30px; }
+.case .btn-row .btn { margin-top: 0; }
+.case .btn-note { margin-top: 12px; max-width: 60ch; color: var(--muted); font-size: 13.5px; line-height: 1.5; }
+
+.case figure { margin: 0; }
+.case .hero-figure { margin-top: clamp(36px, 5vw, 56px); }
+.case .frame { position: relative; overflow: hidden; border-radius: 22px; background: var(--surface-2); box-shadow: var(--shadow); }
+.case .frame::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px var(--tile-edge); pointer-events: none; }
+.case .frame img { width: 100%; height: auto; }
+
+.case h2 { margin-bottom: 24px; padding-bottom: 14px; border-bottom: 1.5px solid var(--ink); font-weight: 700; font-size: clamp(25px, 3vw, 36px); line-height: 1.08; letter-spacing: -.035em; }
+.case p { max-width: 68ch; margin-bottom: 18px; color: var(--ink-2); font-size: 17.5px; line-height: 1.65; text-wrap: pretty; }
+.case p:last-child { margin-bottom: 0; }
+.case p strong { color: var(--ink); font-weight: 600; }
+.case p a:not(.btn) { font-weight: 600; text-decoration-thickness: 2px; text-underline-offset: 4px; text-decoration-color: var(--faint); }
+.case p a:not(.btn):hover { text-decoration-color: var(--ink); }
+.case .lede { color: var(--ink); font-size: clamp(20px, 2.1vw, 24px); line-height: 1.42; font-weight: 500; letter-spacing: -.015em; }
+.case code { padding: 2px 7px; border-radius: 7px; background: var(--surface-2); font: 500 .88em/1.4 var(--mono); }
+
+.case .steps { display: block; counter-reset: step; }
+.case .steps li { counter-increment: step; position: relative; display: grid; grid-template-columns: 52px 1fr; gap: 18px; padding: 22px 0; border-top: 1.5px solid var(--line); }
+.case .steps li:first-child { border-top: 0; padding-top: 0; }
+.case .steps li::before { content: counter(step); display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--ink); color: var(--on-ink); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.case .steps h3 { margin: 5px 0 6px; font-weight: 700; font-size: 20px; letter-spacing: -.02em; line-height: 1.2; }
+.case .steps p { margin: 0; font-size: 16px; }
+
+.case .decisions { display: grid; gap: 14px; }
+.case .decision { padding: clamp(22px, 2.6vw, 32px); border-radius: 24px; background: var(--surface); }
+.case .decision h3 { margin-bottom: 10px; font-weight: 700; font-size: 21px; letter-spacing: -.025em; line-height: 1.2; }
+.case .decision p { margin: 0; font-size: 16px; }
+
+.case .gallery { display: grid; gap: clamp(30px, 4vw, 44px); }
+.case figcaption { margin-top: 12px; color: var(--muted); font-size: 14.5px; line-height: 1.5; }
+.case .disclosure { margin-top: 32px; color: var(--muted); font-size: 13.5px; line-height: 1.5; }
+
+.case .closing { margin-top: 40px; padding: clamp(28px, 4.5vw, 52px); border-radius: 30px; background: var(--ink); color: var(--on-ink); }
+.case .closing p { color: inherit; font-weight: 600; font-size: clamp(22px, 2.6vw, 30px); line-height: 1.22; letter-spacing: -.025em; }
+.case .closing .btn-note { color: inherit; opacity: .7; font-weight: 400; font-size: 13.5px; letter-spacing: 0; line-height: 1.5; }
+.case .closing .btn { background: color-mix(in srgb, var(--on-ink) 16%, transparent); color: var(--on-ink); }
+.case .closing .btn.primary, .case .closing .btn:only-of-type { background: var(--on-ink); color: var(--ink); }
+.case .closing a:not(.btn) { color: inherit; }
+
+@media (max-width: 720px) {
+  .case .steps li { grid-template-columns: 40px 1fr; gap: 14px; }
+  .case .steps li::before { width: 32px; height: 32px; font-size: 13px; }
+  .case p { font-size: 16.5px; }
+}

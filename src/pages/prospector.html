@@ -1,0 +1,142 @@
+<!--
+title: Prospector, by Rehan Ali
+description: Prospector finds local businesses with a missing or broken website, verifies what is actually wrong, and drafts a message quoting only what it checked. Open source, MIT.
+page: projects
+css: css/case.css
+image: img/prospector/hero.webp
+-->
+<main class="case" id="main">
+  <section class="section-hero">
+    <div class="hero-bg-gradient"></div>
+    <div class="wrap">
+      <a class="back" href="projects.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>All projects</a>
+      <p class="eyebrow">Open source · MIT</p>
+      <h1>Prospector</h1>
+      <p class="tagline">Finds local businesses with no website, or one I can prove is broken.</p>
+      <ul class="tags">
+        <li>Python</li><li>SQLite</li><li>Playwright</li><li>Google Places API</li>
+        <li>libphonenumber</li><li>OpenAI and Anthropic APIs</li><li>Go</li><li>HTML, CSS, JS</li>
+      </ul>
+      <a class="btn" href="https://github.com/reh8n/prospector" target="_blank" rel="noopener noreferrer">
+        View on GitHub
+        <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 9 9 3M4.2 3H9v4.8"/></svg>
+      </a>
+
+      <figure class="hero-figure">
+        <div class="frame">
+          <img src="img/prospector/hero.webp" width="1600" height="1000" alt="Prospector, an open source tool that finds local businesses with a missing or broken website" fetchpriority="high" decoding="async">
+        </div>
+      </figure>
+    </div>
+  </section>
+
+  <section class="wrap rise">
+    <h2>The problem</h2>
+    <p class="lede">I build websites for small local businesses: one person, small jobs, no agency. Finding the ones that actually need a site meant scrolling Google Maps and opening link after link on my phone, and most of what I found was fine.</p>
+    <p>I wanted a search that produced evidence. Not "this business might need a website", but "this site has no mobile layout, here is the check that proved it". If I tell someone their site is broken and it isn't, I have lost the job in one sentence.</p>
+  </section>
+
+  <section class="wrap rise">
+    <h2>What I built</h2>
+    <p>An open-source tool that searches Google for local businesses, loads each website to check whether it is missing or genuinely broken, and drafts a short message quoting only what it verified. It runs entirely on my own machine: a Python command-line tool, a local web interface, and a double-click Mac launcher. SQLite stores every lead, so nothing is ever found, drafted or messaged twice.</p>
+    <p><strong>One rule runs through all of it: a message may only mention something the tool checked itself.</strong></p>
+  </section>
+
+  <section class="wrap rise">
+    <h2>How it works</h2>
+    <ol class="steps">
+      <li>
+        <div>
+          <h3>Find</h3>
+          <p>Pulls business listings from Google.</p>
+        </div>
+      </li>
+      <li>
+        <div>
+          <h3>Audit</h3>
+          <p>Loads each site normally and again in a phone-sized browser, scoring what is wrong: dead site, expired SSL, no mobile layout, http instead of https, very slow load, a parked "coming soon" page. No website at all is the strongest lead.</p>
+        </div>
+      </li>
+      <li>
+        <div>
+          <h3>Draft</h3>
+          <p>One AI call per business, given only the verified facts. Drafts are rejected automatically if they contain [placeholders] or agency-speak.</p>
+        </div>
+      </li>
+      <li>
+        <div>
+          <h3>Send</h3>
+          <p>A WhatsApp queue where each message is pre-typed and I send them by hand, one at a time. Nothing sends itself.</p>
+        </div>
+      </li>
+    </ol>
+  </section>
+
+  <section class="wrap rise">
+    <h2>Decisions that mattered</h2>
+    <div class="decisions">
+      <div class="decision">
+        <h3>Check before you claim</h3>
+        <p>A valid certificate was once reported broken because Python's certificate list was older than the operating system's. A site behind Cloudflare blocked my checker while loading fine for real people. That case is now marked "inconclusive" rather than "broken". The audit is allowed to say it does not know.</p>
+      </div>
+      <div class="decision">
+        <h3>One wrong number is a stranger's phone</h3>
+        <p>An early run mangled Dubai numbers into malformed US ones. Now the country comes from the area being searched, every number is validated with Google's libphonenumber, and anything that fails is dropped instead of messaged. Landlines get flagged, since they aren't on WhatsApp.</p>
+      </div>
+      <div class="decision">
+        <h3>Manual by design</h3>
+        <p>Automated WhatsApp outreach gets numbers banned, and nobody wants a bot in their inbox. Sending stays a human click.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap rise">
+    <h2>Testing</h2>
+    <p>I ran a 10-round adversarial bug hunt with AI agents attacking the code, then re-verified every reported issue by hand, because a hunt that grades its own homework mostly produces confident noise. Twenty real findings survived and all twenty are fixed, including a cross-site scripting hole in the queue page, spreadsheet formula injection in exports, and a do-not-contact list that silently failed for phone numbers.</p>
+  </section>
+
+  <section class="wrap rise">
+    <h2>Screenshots</h2>
+    <div class="gallery">
+      <figure>
+        <div class="frame"><img src="img/prospector/shot-1.webp" width="1600" height="1000" alt="The four stages, with counts at each step." loading="lazy" decoding="async"></div>
+        <figcaption>The four stages, with counts at each step.</figcaption>
+      </figure>
+      <figure>
+        <div class="frame"><img src="img/prospector/shot-2.webp" width="1600" height="1000" alt="Every lead scored, with a plain-English reason." loading="lazy" decoding="async"></div>
+        <figcaption>Every lead scored, with a plain-English reason.</figcaption>
+      </figure>
+      <figure>
+        <div class="frame"><img src="img/prospector/shot-3.webp" width="1600" height="1000" alt="What the audit found, and the message written from it." loading="lazy" decoding="async"></div>
+        <figcaption>What the audit found, and the message written from it.</figcaption>
+      </figure>
+      <figure>
+        <div class="frame"><img src="img/prospector/shot-4.webp" width="1600" height="1000" alt="Drafts stay editable before anything is sent." loading="lazy" decoding="async"></div>
+        <figcaption>Drafts stay editable before anything is sent.</figcaption>
+      </figure>
+      <figure>
+        <div class="frame"><img src="img/prospector/shot-5.webp" width="1600" height="1000" alt="The WhatsApp queue. One click opens the chat, I press send." loading="lazy" decoding="async"></div>
+        <figcaption>The WhatsApp queue. One click opens the chat, I press send.</figcaption>
+      </figure>
+      <figure>
+        <div class="frame"><img src="img/prospector/shot-6.webp" width="1600" height="1000" alt="It's a command-line tool first. The interface is optional." loading="lazy" decoding="async"></div>
+        <figcaption>It's a command-line tool first. The interface is optional.</figcaption>
+      </figure>
+      <figure>
+        <div class="frame"><img src="img/prospector/shot-7.webp" width="1600" height="1000" alt="Every check that ran, recorded." loading="lazy" decoding="async"></div>
+        <figcaption>Every check that ran, recorded.</figcaption>
+      </figure>
+    </div>
+    <p class="disclosure">Screenshots use demo data. The businesses and phone numbers are fictional.</p>
+  </section>
+
+  <section class="wrap rise">
+    <div class="closing">
+      <p>Free and MIT licensed. Use it yourself.</p>
+      <a class="btn" href="https://github.com/reh8n/prospector" target="_blank" rel="noopener noreferrer">
+        View on GitHub
+        <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 9 9 3M4.2 3H9v4.8"/></svg>
+      </a>
+    </div>
+  </section>
+</main>

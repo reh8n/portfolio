@@ -1,0 +1,141 @@
+<!--
+title: Lively, by Rehan Ali
+description: Lively is a voice-controlled live UI editor: talk to your web page and watch it change. 66 animation effects, design systems, 21 UI libraries and a Mac app. Open source, MIT.
+page: projects
+css: css/case.css
+image: img/lively/home.webp
+-->
+<main class="case" id="main">
+  <section class="section-hero">
+    <div class="hero-bg-gradient"></div>
+    <div class="wrap">
+      <a class="back" href="projects.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>All projects</a>
+      <p class="eyebrow">Open source · MIT · Mac app</p>
+      <h1>Lively</h1>
+      <p class="tagline">Talk to your interface. Watch it change.</p>
+      <ul class="tags">
+        <li>JavaScript</li><li>Node.js</li><li>Electron</li><li>three.js</li><li>Matter.js</li>
+        <li>Web Speech API</li><li>Anthropic and OpenAI APIs</li><li>HTML, CSS</li>
+      </ul>
+      <div class="btn-row">
+        <a class="btn primary" href="https://github.com/reh8n/lively-voice-ui-editor/releases/download/v0.1.0/Lively-0.1.0-arm64.dmg">Download for Mac <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M6.5 10.5 12 16l5.5-5.5M5 20h14"/></svg></a>
+        <a class="btn" href="https://github.com/reh8n/lively-voice-ui-editor" target="_blank" rel="noopener noreferrer">View on GitHub <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 9 9 3M4.2 3H9v4.8"/></svg></a>
+      </div>
+      <p class="btn-note">Apple silicon, macOS 14 or later. 152 MB. Not notarized yet: on first launch, right-click the app and choose Open.</p>
+
+      <figure class="hero-figure">
+        <div class="frame">
+          <img src="img/lively/home.webp" width="1600" height="1000" alt="The Lively Library: effects, design systems and Live build" fetchpriority="high" decoding="async">
+        </div>
+      </figure>
+    </div>
+  </section>
+
+  <section class="wrap rise">
+    <h2>The problem</h2>
+    <p class="lede">Tweaking a front end is a loop of small, slow steps: find the file, change a number, save, look, change it back. The idea in my head was always faster than the edit.</p>
+    <p>I wanted to point at something on the page, say what I wanted, and see it happen while I was still talking. Then I wanted the result written back into real source code, not left as a demo.</p>
+  </section>
+
+  <section class="wrap rise">
+    <h2>What I built</h2>
+    <p>Lively is an overlay that sits on any page you are building. Hold the Option key and say "make this bigger and glassy" and the element changes as you speak. Release to keep it, press Esc to throw it away, say "undo" to step back. Start from an empty page and describe what you want, and it builds sections from 940 open-source components.</p>
+    <p>When you like the result, one button copies everything for Claude Code to write into your source files. <strong>The page is the editor, and the code is the output.</strong></p>
+  </section>
+
+  <section class="wrap rise">
+    <h2>What's inside</h2>
+    <ol class="steps">
+      <li>
+        <div>
+          <h3>Live build</h3>
+          <p>Voice or typed commands, pointing to choose what "this" means, arrow keys to grow the selection to a parent or child. Common phrases run instantly on the page; anything else goes to an AI model with your own API key.</p>
+        </div>
+      </li>
+      <li>
+        <div>
+          <h3>Effects library</h3>
+          <p>66 animated effects, each one a single file with a voice phrase, live preview and a copy-paste snippet. They include real 3D: a 60,000-point head that breaks into particles, a hyperspace tunnel of photos, a product can you can spin, and a page that tips back into a 3D world as you scroll.</p>
+        </div>
+      </li>
+      <li>
+        <div>
+          <h3>Design systems</h3>
+          <p>Five full design systems with tokens, components and previews. Browse a component, copy it, or download the whole system.</p>
+        </div>
+      </li>
+      <li>
+        <div>
+          <h3>External libraries</h3>
+          <p>21 open-source UI and animation libraries, among them GSAP, anime.js, Motion, Lenis, three.js and Matter.js. Each shows its licence, and 19 run a live preview with copy-ready CDN tags. Say "load the gsap library" in Live build and it is on the page.</p>
+        </div>
+      </li>
+      <li>
+        <div>
+          <h3>Mac app</h3>
+          <p>Everything above runs in one desktop app built with Electron. Library sites open in their own window with a way back.</p>
+        </div>
+      </li>
+    </ol>
+  </section>
+
+  <section class="wrap rise">
+    <h2>Decisions that mattered</h2>
+    <div class="decisions">
+      <div class="decision">
+        <h3>Every effect must undo cleanly</h3>
+        <p>An effect that leaves a stray style behind breaks trust in the whole editor. Each one is tested by applying it by voice, removing it by voice, and comparing the page with the original. Anything that does not match exactly fails.</p>
+      </div>
+      <div class="decision">
+        <h3>Fast path first, model second</h3>
+        <p>Phrases Lively knows run locally with no network call, so the page changes while you are still speaking. Only requests it does not recognise go to a model, and those use your own key.</p>
+      </div>
+      <div class="decision">
+        <h3>Previews that stay still until you look</h3>
+        <p>Sixty-six animated previews on one page is a lot of motion and a lot of work for the laptop. Each preview now shows one frame, then freezes until you hover its card, and a ghost cursor plays the hover effects so you can see them work.</p>
+      </div>
+      <div class="decision">
+        <h3>Licences carried, not stripped</h3>
+        <p>Effects adapted from open-source projects keep their credit and licence. Libraries under licences that would restrict users were left out.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap rise">
+    <h2>Screenshots</h2>
+    <div class="gallery">
+      <figure>
+        <div class="frame"><img src="img/lively/demo.webp" width="1600" height="1000" alt="Live build on a demo app. The Library panel lists every phrase you can say." loading="lazy" decoding="async"></div>
+        <figcaption>Live build on a demo app. The Library panel lists every phrase you can say.</figcaption>
+      </figure>
+      <figure>
+        <div class="frame"><img src="img/lively/effects.webp" width="1600" height="1000" alt="The effects library. Each card is a live preview that plays when you hover it." loading="lazy" decoding="async"></div>
+        <figcaption>The effects library. Each card is a live preview that plays when you hover it.</figcaption>
+      </figure>
+      <figure>
+        <div class="frame"><img src="img/lively/effects-3d.webp" width="1600" height="1000" alt="Four of the 3D effects: particle head, hyperspace tunnel, product spin and page fly-through." loading="lazy" decoding="async"></div>
+        <figcaption>Four of the 3D effects: particle head, hyperspace tunnel, product spin and page fly-through.</figcaption>
+      </figure>
+      <figure>
+        <div class="frame"><img src="img/lively/external.webp" width="1600" height="1000" alt="External libraries, each running a live preview from its CDN." loading="lazy" decoding="async"></div>
+        <figcaption>External libraries, each running a live preview from its CDN.</figcaption>
+      </figure>
+      <figure>
+        <div class="frame"><img src="img/lively/designs.webp" width="1600" height="1000" alt="Design systems with tokens, components and full previews." loading="lazy" decoding="async"></div>
+        <figcaption>Design systems with tokens, components and full previews.</figcaption>
+      </figure>
+    </div>
+    <p class="disclosure">Demo photos are from Unsplash. The 3D head is the Lee Perry-Smith scan, CC BY 3.0.</p>
+  </section>
+
+  <section class="wrap rise">
+    <div class="closing">
+      <p>Free and MIT licensed. Download it or read the code.</p>
+      <div class="btn-row">
+        <a class="btn primary" href="https://github.com/reh8n/lively-voice-ui-editor/releases/download/v0.1.0/Lively-0.1.0-arm64.dmg">Download for Mac <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M6.5 10.5 12 16l5.5-5.5M5 20h14"/></svg></a>
+        <a class="btn" href="https://github.com/reh8n/lively-voice-ui-editor" target="_blank" rel="noopener noreferrer">View on GitHub <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 9 9 3M4.2 3H9v4.8"/></svg></a>
+      </div>
+      <p class="btn-note">Apple silicon, macOS 14 or later. 152 MB. Not notarized yet: on first launch, right-click the app and choose Open.</p>
+    </div>
+  </section>
+</main>

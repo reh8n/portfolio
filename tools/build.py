@@ -13,6 +13,8 @@ A page starts with a comment block of `key: value` lines:
     css: css/case.css     (optional, extra stylesheets, comma separated)
     js: js/home.js        (optional, extra scripts, comma separated)
     footer: no            (optional, leaves the footer out)
+    image: img/x.webp     (optional, the link-preview picture; og.png otherwise)
+    base: /               (optional, a <base href>, for the 404 page which is served at any depth)
     -->
 """
 import html
@@ -50,7 +52,9 @@ def build() -> int:
             "title": html.escape(meta["title"], quote=True),
             "description": html.escape(meta["description"], quote=True),
             "slug": slug,
+            "base": f'<base href="{meta["base"]}">\n' if meta.get("base") else "",
             "page": meta["page"],
+            "image": meta.get("image", "og.png"),
             "css": "\n".join(f'<link rel="stylesheet" href="{f}">' for f in files("css")),
             "js": "\n".join(f'<script src="{f}" defer></script>' for f in files("js")),
             "footer": "" if meta.get("footer") == "no" else footer,
