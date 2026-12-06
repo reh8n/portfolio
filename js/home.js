@@ -37,6 +37,8 @@
     var img = a.querySelector('img');
     var label = a.querySelector('.tile-name');
     a.setAttribute('draggable', 'false');
+    // One copy of the picture's address per tile; every strip reads it from here.
+    a.style.setProperty('--img', 'url("' + (img.currentSrc || img.src) + '")');
     tiles.push({ a: a, src: img.currentSrc || img.src, label: label, index: index, strips: [], shown: true, labelShown: true });
   });
 
@@ -74,7 +76,6 @@
         el.style.cssText =
           'width:' + w.toFixed(2) + 'px;height:' + g.tileH + 'px;' +
           'margin:' + (-g.tileH / 2) + 'px 0 0 ' + (-g.stripW / 2).toFixed(2) + 'px;' +
-          'background-image:url("' + t.src + '");' +
           'background-size:' + g.tileW + 'px ' + g.tileH + 'px;' +
           'background-position:' + (-i * g.stripW).toFixed(2) + 'px 0;';
         t.a.insertBefore(el, t.label);

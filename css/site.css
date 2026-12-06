@@ -206,6 +206,11 @@ html.theme-wipe .nav, html.theme-wipe .lamp { view-transition-name: none; }
   .nav-name { margin: 0 4px; padding: 0 8px; font-size: 16.5px; }
 }
 
+@media (max-width: 339px) {
+  .nav-link { width: 32px; }
+  .nav-name { padding: 0 6px; font-size: 15.5px; }
+}
+
 /* ---------- lamp: the light/dark switch that hangs from the top ---------- */
 
 .lamp {
@@ -320,6 +325,7 @@ html.theme-wipe .nav, html.theme-wipe .lamp { view-transition-name: none; }
   position: absolute;
   left: 0;
   top: 0;
+  background-image: var(--img);
   background-repeat: no-repeat;
   background-color: var(--surface-2);
   box-shadow: inset 0 1px 0 var(--tile-edge), inset 0 -1px 0 var(--tile-edge);
