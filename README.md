@@ -21,6 +21,7 @@ Ten pages share one nav and footer, so the pages are stamped out by a small scri
 | `img/tiles/` | 1280×800 pictures for the home carousel and the Projects page |
 | `img/lab/` | Screenshots for the Lab page |
 | `tools/build-artifact.py` | Builds a single-file copy of the home page for a Claude Artifact |
+| `tools/capture/` | Playwright scripts: `itest.mjs` (interaction tests), `pages.mjs` (screenshots of every page), `record.mjs` and `after.mjs` (screen recordings). Run `npm install` in that folder first, and serve the site on port 4173 |
 | `netlify.toml` | Security headers, caching, `/index.html` → `/` redirect |
 
 ## Changing something

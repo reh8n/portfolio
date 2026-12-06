@@ -8,6 +8,7 @@
  */
 (function () {
   'use strict';
+  window.__home = true;       // tells the failsafe in the page head that this file arrived
 
   var root = document.documentElement;
   var stage = document.querySelector('.stage');
@@ -162,6 +163,7 @@
   });
   stage.addEventListener('pointermove', function (e) {
     if (!drag || e.pointerId !== drag.id) return;
+    if (e.pointerType === 'mouse' && e.buttons === 0) { endDrag(e); return; }   // released somewhere we did not hear about
     var dx = e.clientX - drag.x;
     if (!drag.moved) {
       if (Math.abs(e.clientX - drag.startX) < 6) return;
@@ -188,6 +190,7 @@
   }
   var justDragged = false;
   stage.addEventListener('pointerup', endDrag);
+  window.addEventListener('pointerup', endDrag);
   stage.addEventListener('pointercancel', endDrag);
   // A drag that ends on a tile must not open it.
   stage.addEventListener('click', function (e) { if (justDragged) { e.preventDefault(); e.stopPropagation(); } }, true);
@@ -219,10 +222,9 @@
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(function () {
       var before = g.pitch || 1;
-      var width = g.W;
       measure();
-      if (g.W === width && g.strips === (tiles[0].strips.length)) { build(); return; }
       offset = offset / before * g.pitch;      // keep the same picture in the middle
+      if (glide !== null) glide = glide / before * g.pitch;
       build();
     }, 120);
   });
@@ -239,7 +241,7 @@
 
   /** The band sweeps in along the curve from the right edge. */
   function enter() {
-    var from = g.R * MAX_ANGLE * 2 + g.tileW;     // far enough that nothing is on screen
+    var from = g.total / 2 + g.R * MAX_ANGLE;     // far enough that nothing is on screen
     var start = performance.now();
     var length = 1900;
     enterShift = from;
@@ -285,7 +287,7 @@
   });
 
   function ready() {
-    var fonts = document.fonts && document.fonts.load ? document.fonts.load('700 100px Prompt') : Promise.resolve();
+    var fonts = document.fonts && document.fonts.load ? document.fonts.load('700 100px Prompt').catch(function () {}) : Promise.resolve();
     var pictures = tiles.slice(0, 4).map(function (t) {
       return new Promise(function (resolve) { var im = new Image(); im.onload = im.onerror = resolve; im.src = t.src; });
     });
@@ -321,7 +323,7 @@
     // 3. The name is home. Everything else arrives around it.
     var quick = skipped;
     var o = function (duration, delay, easing) {
-      return { duration: quick ? 1 : duration, delay: quick ? 0 : delay, easing: easing || 'cubic-bezier(.16,1,.3,1)', fill: 'both' };
+      return { duration: quick ? 1 : duration, delay: quick ? 0 : delay, easing: easing || 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' };
     };
     navBg.animate([{ opacity: 0, transform: 'scaleX(.3)' }, { opacity: 1, transform: 'scaleX(1)' }], o(800, 0));
     var middle = (navLinks.length - 1) / 2;
@@ -349,5 +351,9 @@
     try { sessionStorage.setItem('intro', '1'); } catch (e) { /* it will simply play again */ }
     if (quick) { enterShift = 0; return; }
     setTimeout(enter, 260);
+  }).catch(function () {
+    // Whatever went wrong, never leave the page hidden.
+    root.classList.remove('intro-pending');
+    enterShift = 0;
   });
 })();

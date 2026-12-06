@@ -1,0 +1,146 @@
+import { chromium } from 'playwright';
+const U = 'http://localhost:4173/';
+const b = await chromium.launch();
+const ok = (name, cond, extra = '') => console.log(cond ? 'PASS' : 'FAIL', name, extra);
+const errs = [];
+const watch = (p) => { p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); }); };
+
+// 1. full intro, then theme, then reload
+{
+  const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } });
+  const p = await ctx.newPage(); watch(p);
+  await p.goto(U);
+  ok('intro pending at start', await p.evaluate(() => document.documentElement.classList.contains('intro-pending')));
+  await p.waitForTimeout(7000);
+  ok('intro done', await p.evaluate(() => document.documentElement.classList.contains('intro-done') && !document.documentElement.classList.contains('intro-pending')));
+  ok('intro overlay hidden', await p.evaluate(() => getComputedStyle(document.querySelector('.intro')).display === 'none'));
+  ok('nav name visible', await p.evaluate(() => getComputedStyle(document.querySelector('.nav-name')).visibility === 'visible'));
+  const centre = await p.evaluate(() => { const r = document.querySelector('.nav-name').getBoundingClientRect(); return r.left + r.width / 2; });
+  ok('name centred', Math.abs(centre - 720) < 1, centre);
+  await p.hover('.nav-link[data-page="lab"]'); await p.waitForTimeout(700);
+  const c2 = await p.evaluate(() => { const r = document.querySelector('.nav-name').getBoundingClientRect(); return r.left + r.width / 2; });
+  ok('name still centred while a label is open', Math.abs(c2 - 720) < 1, c2);
+  ok('label opened on hover', await p.evaluate(() => document.querySelector('.nav-link[data-page="lab"] .nav-label').getBoundingClientRect().width > 15));
+  ok('strips built', await p.evaluate(() => document.querySelectorAll('.strip').length) === 144);
+  const shown = await p.evaluate(() => [...document.querySelectorAll('.strip')].filter((s) => s.style.display !== 'none').length);
+  ok('some strips culled', shown > 20 && shown < 120, shown);
+  // drift
+  const t1 = await p.evaluate(() => document.querySelector('.strip:not([style*="display: none"])').style.transform);
+  await p.mouse.move(700, 880); await p.waitForTimeout(900);
+  const t2 = await p.evaluate(() => document.querySelector('.strip:not([style*="display: none"])').style.transform);
+  ok('band drifts', t1 !== t2);
+  // drag must not navigate
+  await p.mouse.move(700, 450); await p.mouse.down(); await p.mouse.move(500, 452, { steps: 8 }); await p.mouse.up();
+  await p.waitForTimeout(400);
+  ok('drag does not open a tile', p.url() === U, p.url());
+  // theme
+  await p.click('.lamp-button'); await p.waitForTimeout(1200);
+  ok('dark after click', await p.evaluate(() => document.documentElement.dataset.theme === 'dark' && localStorage.theme === 'dark'));
+  ok('lamp label flips', await p.getAttribute('.lamp-button', 'aria-label') === 'Switch to light mode');
+  await p.reload(); await p.waitForTimeout(600);
+  ok('dark kept, intro skipped on reload', await p.evaluate(() => document.documentElement.dataset.theme === 'dark' && document.documentElement.classList.contains('intro-skip')));
+  // plain click opens the tile
+  await p.waitForTimeout(1200);
+  const hit = await p.evaluate(() => { for (let x = 400; x < 1100; x += 20) { const e = document.elementFromPoint(x, 450); if (e && e.classList.contains('strip') && !e.classList.contains('is-first') && !e.classList.contains('is-last')) return x; } return 640; });
+  await p.mouse.move(hit, 450); await p.waitForTimeout(300);
+  await Promise.all([p.waitForNavigation({ timeout: 5000 }).catch(() => {}), p.mouse.click(hit, 450)]);
+  ok('click opens a project', /projects\.html#|lively\.html|prospector\.html/.test(p.url()), p.url());
+  // name link
+  await p.click('.nav-name'); await p.waitForLoadState();
+  ok('name goes to me', p.url().endsWith('me.html'), p.url());
+  ok('me marked current', await p.getAttribute('.nav-name', 'aria-current') === 'page');
+  await ctx.close();
+}
+// 2. skip
+{
+  const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } });
+  const p = await ctx.newPage(); watch(p);
+  await p.goto(U); await p.waitForTimeout(700); await p.keyboard.press('Escape'); await p.waitForTimeout(500);
+  ok('key skips intro', await p.evaluate(() => document.documentElement.classList.contains('intro-done')));
+  await p.waitForTimeout(300);
+  const r = await p.evaluate(() => { const n = document.querySelector('.nav-name'); return getComputedStyle(n).visibility + ' ' + getComputedStyle(document.querySelector('.nav-link')).opacity; });
+  ok('nav shown after skip', r === 'visible 1', r);
+  ok('tiles on screen after skip', await p.evaluate(() => [...document.querySelectorAll('.strip')].some((s) => s.style.display !== 'none')));
+  // keyboard
+  await p.focus('.tile'); await p.keyboard.press('Tab'); await p.keyboard.press('ArrowRight'); await p.waitForTimeout(900);
+  ok('arrow moves focus between tiles', await p.evaluate(() => document.activeElement.classList.contains('tile')));
+  await p.screenshot({ path: 't/kbd.png' });
+  await ctx.close();
+}
+// 3. reduced motion, 4. no js
+{
+  const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+  const p = await ctx.newPage(); watch(p); await p.goto(U); await p.waitForTimeout(600);
+  ok('reduced motion: no intro', await p.evaluate(() => document.documentElement.classList.contains('intro-skip')));
+  const a = await p.evaluate(() => document.querySelector('.strip:not([style*="display: none"])').style.transform); await p.waitForTimeout(700);
+  ok('reduced motion: no drift', a === await p.evaluate(() => document.querySelector('.strip:not([style*="display: none"])').style.transform));
+  await ctx.close();
+  const c2 = await b.newContext({ viewport: { width: 1440, height: 900 }, javaScriptEnabled: false });
+  const q = await c2.newPage(); await q.goto(U); await q.screenshot({ path: 't/nojs.png' });
+  ok('no js: name and tiles visible', await q.isVisible('.nav-name') && await q.isVisible('.tile img'));
+  await q.goto(U + 'projects.html'); ok('no js: content visible', await q.evaluate(() => getComputedStyle(document.querySelector('.rise')).opacity === '1'));
+  await c2.close();
+}
+// 5. contact form
+{
+  const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } });
+  const p = await ctx.newPage(); watch(p); await p.goto(U + 'contact.html');
+  ok('sent box hidden', !(await p.isVisible('.sent')));
+  await p.fill('#f-name', 'Test Person'); await p.fill('#f-email', 'test@example.com'); await p.fill('#f-message', 'Hello');
+  await p.click('button[type=submit]'); await p.waitForTimeout(800);
+  ok('failure shows message, form stays', (await p.textContent('.form-note')).includes('did not send') && await p.isVisible('form.form'));
+  let body = '';
+  await p.route('**/*', (route) => { if (route.request().method() === 'POST') { body = route.request().postData(); route.fulfill({ status: 200, body: 'ok' }); } else route.continue(); });
+  await p.click('button[type=submit]'); await p.waitForTimeout(600);
+  ok('success shows thank you', await p.isVisible('.sent') && !(await p.isVisible('form.form')));
+  ok('post body', body.includes('form-name=contact') && body.includes('topic=Website') && body.includes('company-site='), body);
+  await ctx.close();
+}
+// 6. mobile nav fits
+{
+  for (const w of [320, 360, 390, 768, 1024]) {
+    const ctx = await b.newContext({ viewport: { width: w, height: 800 } });
+    await ctx.addInitScript(() => sessionStorage.setItem('intro', '1'));
+    const p = await ctx.newPage(); watch(p); await p.goto(U + 'experience.html'); await p.waitForTimeout(300);
+    const r = await p.evaluate(() => { const n = document.querySelector('.nav').getBoundingClientRect(); const l = document.querySelector('.lamp-button').getBoundingClientRect(); return { nl: Math.round(n.left), nr: Math.round(n.right), ll: Math.round(l.left), lt: Math.round(l.top), over: document.documentElement.scrollWidth - innerWidth }; });
+    ok('nav fits at ' + w, r.nl >= 0 && r.nr <= w && r.over <= 0, JSON.stringify(r));
+    await ctx.close();
+  }
+}
+// 7. failsafes and review fixes
+{
+  const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } });
+  const p = await ctx.newPage();
+  await p.route('**/*.woff2', (r) => r.abort());
+  await p.goto(U); await p.waitForTimeout(9000);
+  ok('font blocked: page still revealed', await p.evaluate(() => !document.documentElement.classList.contains('intro-pending')));
+  await ctx.close();
+  const c2 = await b.newContext({ viewport: { width: 1440, height: 900 } });
+  const q = await c2.newPage();
+  await q.route('**/js/*.js', (r) => r.abort());
+  await q.goto(U); await q.waitForTimeout(4600);
+  ok('scripts blocked: home revealed', await q.evaluate(() => !document.documentElement.classList.contains('intro-pending') && getComputedStyle(document.querySelector('.nav-name')).visibility === 'visible'));
+  await q.goto(U + 'projects.html'); await q.waitForTimeout(4600);
+  ok('scripts blocked: content revealed', await q.evaluate(() => getComputedStyle(document.querySelector('.rise')).opacity === '1'));
+  await c2.close();
+  const c3 = await b.newContext({ viewport: { width: 1440, height: 900 } });
+  const r = await c3.newPage(); watch(r);
+  await r.goto(U);
+  await r.waitForFunction(() => document.documentElement.classList.contains('intro-done'), null, { timeout: 9000 });
+  await r.waitForTimeout(280);
+  const early = await r.evaluate(() => [...document.querySelectorAll('.strip')].filter((s) => s.style.display !== 'none').map((s) => s.getBoundingClientRect().left));
+  ok('entrance starts empty or at the right', early.length === 0 || Math.min(...early) > 720, early.length + ' strips, min x ' + Math.round(Math.min(...early)));
+  await r.waitForTimeout(3500);
+  await r.click('.lamp-button'); await r.waitForTimeout(190);
+  const y = await r.evaluate(() => new DOMMatrix(getComputedStyle(document.querySelector('.lamp')).transform).m42);
+  ok('lamp tugs after intro', y > 2, y);
+  // sticky drag
+  const before = await r.evaluate(() => document.querySelector('.stage').classList.contains('is-dragging'));
+  await r.mouse.move(700, 450); await r.mouse.down(); await r.mouse.move(702, 860, { steps: 5 }); await r.mouse.up(); await r.mouse.move(400, 450, { steps: 5 });
+  ok('no sticky drag', !before && !(await r.evaluate(() => document.querySelector('.stage').classList.contains('is-dragging'))));
+  await r.goto(U + 'lively.html'); await r.waitForTimeout(400);
+  ok('case eyebrow size', await r.evaluate(() => getComputedStyle(document.querySelector('.case .eyebrow')).fontSize) === '12.5px');
+  await c3.close();
+}
+console.log('errors:', errs);
+await b.close();

@@ -11,7 +11,7 @@
 .case .back:hover { color: var(--ink); }
 .case .back:hover svg { transform: translateX(-3px); }
 
-.case .eyebrow { display: flex; margin-bottom: 18px; }
+.case .eyebrow { display: flex; margin-bottom: 18px; color: var(--muted); font-size: 12.5px; line-height: 1.6; }
 .case h1 { font-weight: 700; font-size: clamp(54px, 10vw, 128px); line-height: .92; letter-spacing: -.05em; text-wrap: balance; }
 .case .tagline { margin-top: 20px; max-width: 30ch; color: var(--ink-2); font-size: clamp(19px, 2.3vw, 25px); line-height: 1.35; font-weight: 500; letter-spacing: -.01em; }
 

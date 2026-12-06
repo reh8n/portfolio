@@ -1,6 +1,7 @@
 /* Shared behaviour for every page: the theme lamp, rise-in on scroll, the contact form. */
 (function () {
   'use strict';
+  window.__site = true;       // tells the failsafe in the page head that this file arrived
 
   var root = document.documentElement;
   var calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -17,7 +18,6 @@
     root.setAttribute('data-theme', theme);
     if (themeMeta) themeMeta.setAttribute('content', theme === 'dark' ? '#0b0c0e' : '#ffffff');
     if (lampButton) {
-      lampButton.setAttribute('aria-pressed', theme === 'dark' ? 'true' : 'false');
       lampButton.setAttribute('aria-label', theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode');
     }
   }

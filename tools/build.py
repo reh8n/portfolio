@@ -14,7 +14,7 @@ A page starts with a comment block of `key: value` lines:
     js: js/home.js        (optional, extra scripts, comma separated)
     footer: no            (optional, leaves the footer out)
     image: img/x.webp     (optional, the link-preview picture; og.png otherwise)
-    base: /               (optional, a <base href>, for the 404 page which is served at any depth)
+    absolute: yes         (optional, makes every local path start at /, for the 404 page which is served at any depth)
     -->
 """
 import html
@@ -27,11 +27,11 @@ SRC = ROOT / "src"
 
 
 def build() -> int:
-    layout = (SRC / "layout.html").read_text()
-    footer = (SRC / "footer.html").read_text()
+    layout = (SRC / "layout.html").read_text(encoding="utf-8")
+    footer = (SRC / "footer.html").read_text(encoding="utf-8")
     pages = sorted((SRC / "pages").glob("*.html"))
     for path in pages:
-        text = path.read_text()
+        text = path.read_text(encoding="utf-8")
         match = re.match(r"\s*<!--(.*?)-->\s*", text, re.S)
         if not match:
             print(f"{path.name}: no front matter comment", file=sys.stderr)
@@ -44,7 +44,8 @@ def build() -> int:
         if missing:
             print(f"{path.name}: missing {', '.join(missing)}", file=sys.stderr)
             return 1
-        body = text[match.end():]
+        # Notes to self in a page stay in src/ and are not published.
+        body = re.sub(r"<!--.*?-->\n?", "", text[match.end():], flags=re.S)
         slug = "" if path.stem == "index" else path.stem
         files = lambda key: [f.strip() for f in meta.get(key, "").split(",") if f.strip()]
         out = layout
@@ -52,7 +53,6 @@ def build() -> int:
             "title": html.escape(meta["title"], quote=True),
             "description": html.escape(meta["description"], quote=True),
             "slug": slug,
-            "base": f'<base href="{meta["base"]}">\n' if meta.get("base") else "",
             "page": meta["page"],
             "image": meta.get("image", "og.png"),
             "css": "\n".join(f'<link rel="stylesheet" href="{f}">' for f in files("css")),
@@ -67,7 +67,10 @@ def build() -> int:
         if left:
             print(f"{path.name}: unfilled {left}", file=sys.stderr)
             return 1
-        (ROOT / path.name).write_text(out)
+        if meta.get("absolute") == "yes":
+            out = re.sub(r'(href|src)="\./"', r'\1="/"', out)
+            out = re.sub(r'(href|src)="(?!https?:|/|#|mailto:|data:)', r'\1="/', out)
+        (ROOT / path.name).write_text(out, encoding="utf-8")
         print(f"built {path.name}")
     return 0
 
