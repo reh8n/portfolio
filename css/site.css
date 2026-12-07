@@ -85,19 +85,17 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 .skip { position: fixed; top: 10px; left: 10px; z-index: 100; padding: 10px 16px; border-radius: 999px; background: var(--ink); color: var(--on-ink); font-weight: 600; text-decoration: none; transform: translateY(-200%); }
 .skip:focus { transform: none; }
 
-/* Cross-page fades in browsers that support them; the nav and lamp hold still. */
+/* Cross-page fades in browsers that support them. */
 @view-transition { navigation: auto; }
-.nav { view-transition-name: nav; }
-.lamp { view-transition-name: lamp; }
-::view-transition-old(root) { animation: vt-out .22s ease-in both; }
-::view-transition-new(root) { animation: vt-in .38s var(--ease-out) both; }
-@keyframes vt-out { to { opacity: 0; transform: translateY(-8px); } }
-@keyframes vt-in { from { opacity: 0; transform: translateY(14px); } }
+/* One take only: the new page fades in over the old one and nothing slides, because each page then
+   plays its own entrance. The nav and lamp are not named as separate layers: WebKit dropped them
+   for the length of the fade, so they blinked out and back on every page change. */
+::view-transition-old(root) { animation: none; }
+::view-transition-new(root) { animation: vt-in .26s ease-out both; }
+@keyframes vt-in { from { opacity: 0; } }
 /* The theme switch grows out of the lamp as a circle. */
 html.theme-wipe::view-transition-old(root), html.theme-wipe::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 html.theme-wipe::view-transition-new(root) { animation: theme-wipe .7s var(--ease-in-out) both; }
-html.theme-wipe::view-transition-group(nav), html.theme-wipe::view-transition-group(lamp) { animation: none; }
-html.theme-wipe .nav, html.theme-wipe .lamp { view-transition-name: none; }
 @keyframes theme-wipe {
   from { clip-path: circle(0 at var(--wipe-x, 100%) var(--wipe-y, 0)); }
   to { clip-path: circle(var(--wipe-r, 150vmax) at var(--wipe-x, 100%) var(--wipe-y, 0)); }
