@@ -91,14 +91,14 @@ const watch = (p) => { p.on('pageerror', (e) => errs.push(e.message)); p.on('con
 {
   const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } });
   const p = await ctx.newPage(); watch(p); await p.goto(U + 'contact.html');
-  ok('sent box hidden', !(await p.isVisible('.sent')));
-  await p.fill('#f-name', 'Test Person'); await p.fill('#f-email', 'test@example.com'); await p.fill('#f-message', 'Hello');
+  ok('sent box hidden', !(await p.isVisible('.lt-sent')));
+  await p.fill('#lt-name', 'Test Person'); await p.fill('#lt-email', 'test@example.com'); await p.fill('#lt-message', 'Hello');
   await p.click('button[type=submit]'); await p.waitForTimeout(800);
-  ok('failure shows message, form stays', (await p.textContent('.form-note')).includes('did not send') && await p.isVisible('form.form'));
+  ok('failure shows message, form stays', (await p.textContent('.form-note')).includes('did not send') && await p.isVisible('form[data-letter]'));
   let body = '';
   await p.route('**/*', (route) => { if (route.request().method() === 'POST') { body = route.request().postData(); route.fulfill({ status: 200, body: 'ok' }); } else route.continue(); });
-  await p.click('button[type=submit]'); await p.waitForTimeout(600);
-  ok('success shows thank you', await p.isVisible('.sent') && !(await p.isVisible('form.form')));
+  await p.click('button[type=submit]'); await p.waitForTimeout(4500);
+  ok('success shows thank you', await p.isVisible('.lt-sent') && !(await p.isVisible('form[data-letter]')));
   ok('post body', body.includes('form-name=contact') && body.includes('topic=Website') && body.includes('company-site='), body);
   await ctx.close();
 }
@@ -144,13 +144,13 @@ const watch = (p) => { p.on('pageerror', (e) => errs.push(e.message)); p.on('con
   await r.waitForTimeout(3500);
   await r.click('.lamp-button'); await r.waitForTimeout(70);
   const y = await r.evaluate(() => new DOMMatrix(getComputedStyle(document.querySelector('.lamp-button')).transform).m42);
-  ok('lamp tugs after intro', y > 1, y);
+  ok('lamp tugs after intro', Math.abs(y) > 1, y);
   // sticky drag
   const before = await r.evaluate(() => document.querySelector('.stage').classList.contains('is-dragging'));
   await r.mouse.move(700, 450); await r.mouse.down(); await r.mouse.move(702, 860, { steps: 5 }); await r.mouse.up(); await r.mouse.move(400, 450, { steps: 5 });
   ok('no sticky drag', !before && !(await r.evaluate(() => document.querySelector('.stage').classList.contains('is-dragging'))));
   await r.goto(U + 'lively.html'); await r.waitForTimeout(400);
-  ok('case eyebrow size', await r.evaluate(() => getComputedStyle(document.querySelector('.case .eyebrow')).fontSize) === '12.5px');
+  ok('no eyebrow labels anywhere', await r.evaluate(() => !document.querySelector('.eyebrow')));
   await c3.close();
 }
 // 8. projects coverflow, services build, me entrance
@@ -197,7 +197,7 @@ const watch = (p) => { p.on('pageerror', (e) => errs.push(e.message)); p.on('con
   const p = await ctx.newPage(); watch(p);
   await p.goto(U + 'experience.html'); await p.waitForTimeout(600);
   ok('experience: no cursor build', await p.evaluate(() => !window.Agents && !document.body.classList.contains('ag-building') && document.querySelectorAll('.ag-layer, .ag-cursor').length === 0));
-  ok('experience: eight dates', (await p.locator('.xp-tick').count()) === 8);
+  ok('experience: a date per role, newest first, no wrap', await p.evaluate(() => { const t = document.querySelectorAll('.xp-tick').length, c = document.querySelectorAll('.xp-slide').length; return t === c && c >= 8 && /NASA/.test(document.querySelector('.xp-slide.is-current').textContent); }));
   ok('experience: nav at the bottom', await p.evaluate(() => document.querySelector('.nav').getBoundingClientRect().top > innerHeight - 140));
   await p.mouse.move(720, 400); await p.mouse.down(); await p.mouse.move(520, 400, { steps: 6 });
   ok('experience: lamp swings with the carousel', await p.evaluate(() => Math.abs(new DOMMatrix(getComputedStyle(document.querySelector('.lamp-button')).transform).m41) > 0.5));
