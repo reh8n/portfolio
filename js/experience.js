@@ -13,6 +13,8 @@
  * Motion: a drag moves pos directly; on release it coasts (inertia) and then snaps to the
  * nearest role. Each frame the lamp is told how far the cards just moved, so it swings.
  *
+ * On load four agent cursors build the first screen (see build() at the end, js/agents.js).
+ *
  * Without this file the page is a plain list of the roles (see experience.css).
  */
 (function () {
@@ -535,28 +537,19 @@
   window.addEventListener('hashchange', function () {
     var i = indexFromHash();
     if (i < 0 || opened) return;
+    if (show && show.playing) show.finish();
     window.scrollTo(0, 0);
     goTo(i);
   });
 
-  /* ---------- entrance ----------
-   * The one entrance of the page, under a second: the date line drops in (CSS, .is-entering in
-   * experience.css) while the cards sweep in from the left and settle on the starting role.
-   * To remove it, delete this function and its call below, and the entrance block in the CSS.
-   */
-  function entrance(start) {
-    first.classList.add('is-entering');
-    pos = start - 2.2;
-    lastPainted = null;          // no lamp kick for the jump to the starting place
-    paint();
-    settleTo(start);
-    setTimeout(function () { first.classList.remove('is-entering'); }, 900);
-  }
-
   /* ---------- start ---------- */
+
+  var show = null;            // the agent-cursor build, while it runs
+  var caret = null;           // its caret inside the middle card (removed when it ends)
 
   var resizeTimer = 0;
   window.addEventListener('resize', function () {
+    if (show && show.playing) show.finish();     // the build measured the old size
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(function () { measure(); lastPainted = null; paint(); }, 80);
   });
@@ -565,12 +558,217 @@
   var start = hashed >= 0 ? hashed : count - 1;
   first.classList.add('is-live');
   measure();
-  if (hashed >= 0) window.scrollTo(0, 0);
+  if (hashed >= 0) {
+    // The browser's own jump to the #role comes later, once the page has loaded: undo it too.
+    window.scrollTo(0, 0);
+    window.addEventListener('load', function () { if (window.scrollY < window.innerHeight) window.scrollTo(0, 0); });
+  }
 
-  if (calm) {
+  /** Straight to the starting role, with no lamp kick for the jump. */
+  function rest() {
+    if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    target = null;
+    vel = 0;
     pos = start;
+    lastPainted = null;
     paint();
+  }
+
+  if (calm || !window.Agents) {
+    rest();
+    // Under reduced motion site.css gives every property a .01ms transition, so the first
+    // measure can still read the page's pre-script padding. Measure again once it has gone.
+    requestAnimationFrame(function () { requestAnimationFrame(function () { measure(); lastPainted = null; paint(); }); });
   } else {
-    entrance(start);
+    // Hidden (css: .xp-pre) until the build draws its first frame, in the same task.
+    first.classList.add('xp-pre');
+    rest();
+    show = window.Agents.show({
+      ignoreHash: true,           // a #role link is the carousel itself, in the first screen
+      plan: build,
+      onFinish: function () {
+        first.classList.remove('xp-pre');
+        if (caret && caret.parentNode) caret.parentNode.removeChild(caret);
+        caret = null;
+        show = null;
+        rest();
+      }
+    });
+  }
+
+  /* ---------- the build ----------
+   * Four cursors put the first screen together on load (js/agents.js runs the clock, the
+   * cursors and the skip). Layout draws the date line left to right, then grabs a card on the
+   * right and throws the helix in; the card rides the cursor and the helix glides on to the
+   * starting role. Pricing pops the dates in and types the current one, Copy writes the middle
+   * card's title (its caret sits inside the card, so it turns with it) and Polish sets the open
+   * badge down. Any pointer, key, wheel or touch skips straight to the finished screen.
+   */
+  function build(s) {
+    var E = window.Agents.ease;
+    var vw = s.vw;
+    var sd = data[start];
+
+    // Measured first, in the finished state: the starting role in the middle.
+    var sr = stage.getBoundingClientRect();
+    var cx = sr.left + sr.width / 2, cy = sr.top + sr.height / 2;
+    var tb = s.box(time);
+    var dateEl = sd.tick.firstChild;
+    var db = s.box(dateEl), dg = s.glyphs(dateEl);
+    var badge = sd.card.querySelector('.xp-open-badge');
+    var bb = s.box(badge);
+    var nameEl = sd.text.querySelector('.xp-name');
+
+    // The title is typed in the card's own (turned) plane: letters measured with the card
+    // flat, the caret a node inside the card, and its spot on screen read back once turned.
+    var keep = sd.slide.style.transform;
+    sd.slide.style.transform = 'translate(-50%,-50%)';
+    var ng = window.Agents.tighten(s.glyphs(nameEl), nameEl);
+    sd.slide.style.transform = keep;
+    caret = document.createElement('span');
+    caret.className = 'xp-caret';
+    caret.setAttribute('aria-hidden', 'true');
+    sd.text.appendChild(caret);
+    function caretAt(st) {
+      caret.style.transform = 'translate(' + (nameEl.offsetLeft + st.x + 1).toFixed(1) + 'px,' + (nameEl.offsetTop + st.top).toFixed(1) + 'px)';
+      caret.style.height = (st.bottom - st.top).toFixed(1) + 'px';
+    }
+    var nameStart = { x: 0, y: 0 };
+    if (ng.steps.length) {
+      caretAt(ng.steps[0]);
+      var cr = caret.getBoundingClientRect();
+      nameStart = { x: cr.left, y: cr.top + cr.height / 2 };
+    }
+    caret.style.opacity = '0';
+
+    // Layout grabs the card before the starting one, right of the middle, drags the helix
+    // left and lets go; it glides on and settles on the starting role.
+    var P = Math.round(PERSPECTIVE * k);
+    var D = Math.min(1.6, (vw * .4) / step);            // cards dragged
+    var grabOffset = Math.min(1.4, (vw * .3) / step);   // where the grabbed card starts
+    var gi = start - 1;
+    var pos0 = gi - grabOffset;
+    var R = start - pos0 - D;                           // cards still to glide after the throw
+    var L0 = 260, L1 = 1060;                            // the date line is drawn
+    var T0 = 1380, T1 = 1980;                           // the drag
+    var tau = 300 * R / D;                              // the glide leaves at the speed of the drag
+    function posAt(t) {
+      if (t <= T0) return pos0;
+      if (t <= T1) { var p = (t - T0) / (T1 - T0); return pos0 + D * p * p; }
+      return start - R * Math.exp(-(t - T1) / tau);
+    }
+    /** The middle of card i on screen when the helix is at p (the same maths as paint). */
+    function cardAt(i, p) {
+      var distance = fold(i - p);
+      var phase = distance * Math.PI * 0.48;
+      var strand = i % 2 === 0 ? 1 : -1;
+      var y = Math.sin(phase) * CURVE_HEIGHT * k * strand + strand * HELIX * k * Math.cos(phase * 0.5) * 0.5;
+      var z = Math.cos(phase) * CURVE_DEPTH * k;
+      var f = P / (P - z);
+      return { x: cx + distance * step * f, y: cy + (y + cardH * .12) * f };
+    }
+    function onCard(t) { return cardAt(gi, posAt(t)); }
+    function shift(t) { return fold(start - posAt(t)) * tickGap; }
+
+    // Now to the first frame: the helix off to the left of where it lands.
+    pos = pos0;
+    lastPainted = null;
+    paint();
+    var dots = data.map(function (d) { return s.box(d.tick.lastChild); });
+    first.classList.remove('xp-pre');
+
+    var layout = s.agent('Layout');
+    var copy = s.agent('Copy');
+    var pricing = s.agent('Pricing');
+    var polish = s.agent('Polish');
+
+    // The date line, drawn left to right under Layout's cursor.
+    var lineY = dots[start].y + dots[start].h / 2;
+    var lx0 = tb.x + tb.w * .1, lx1 = tb.x + tb.w * .92;
+    s.touch(time);
+    s.touch(stage);
+    s.track(function (t) {
+      var at = t < L0 ? lx0 : t >= L1 ? tb.x + tb.w : s.where(layout, t).x;
+      time.style.clipPath = t >= L1 ? 'none' : 'inset(0 ' + Math.max(0, tb.x + tb.w - at).toFixed(1) + 'px 0 0)';
+      var p = E.prog(t, T0 - 420, 420);
+      stage.style.opacity = p >= 1 ? '' : E.out(p).toFixed(3);
+      var to = posAt(t);
+      if (to !== pos) { pos = to; paint(); }
+    });
+    layout.at(0, s.offL, lineY + 70);
+    layout.at(L0, lx0, lineY);
+    layout.down(L0, L1);
+    layout.at(L1, lx1, lineY, { drag: true });
+    var g0 = onCard(T0);
+    layout.at(T0 - 60, g0.x, g0.y, { bend: .1 });
+    layout.down(T0, T1);
+    layout.path(T0, T1, onCard);
+    var rel = onCard(T1);
+    layout.at(T1 + 280, rel.x - 46, rel.y + 34, { out: true });
+    layout.hold(T1 + 420);
+    layout.leave(T1 + 460, T1 + 1060, s.offL);
+
+    // Pricing pops the dates in, left to right, hopping over the ones in view...
+    var P0 = L0 + 620, hop = 430 / count;
+    var order = data.map(function (d, i) { return i; }).sort(function (a, b) { return dots[a].x - dots[b].x; });
+    var inView = order.filter(function (i) { return dots[i].x > tb.x + tb.w * .12 && dots[i].x + dots[i].w < tb.x + tb.w * .88; });
+    pricing.at(0, s.offR, lineY + 90);
+    order.forEach(function (i, n) {
+      var tp = P0 + n * hop;
+      s.pop(data[i].tick, tp, 380);
+      if (inView.indexOf(i) >= 0) pricing.at(tp - 20, dots[i].x + dots[i].w / 2 + 2, dots[i].y + dots[i].h + 4, { bend: .05 });
+    });
+    // ...then types the current one, riding along as the date line slides under it.
+    var D0 = T1 + 140;
+    var dn = Math.max(dg.steps.length - 1, 1);
+    var D1 = D0 + Math.min(Math.max(dn * 40, 220), 420);
+    var ds = s.textStart(db, dg);
+    pricing.at(D0 - 300, ds.x + shift(D0 - 300) - 4, ds.y + 8);
+    pricing.down(D0 - 70, D0);
+    pricing.path(D0 - 70, D1, function (t) {
+      var st = dg.steps[Math.round(E.prog(t, D0, D1 - D0) * dn)] || dg.steps[0] || { x: 0, top: 0, bottom: db.h };
+      return { x: db.x + st.x + shift(t) - 2, y: db.y + st.bottom + 2 };
+    });
+    s.type(dateEl, pricing, { box: db, glyphs: dg, t0: D0, t1: D1, shift: shift, tail: 360, move: false });
+    pricing.hold(D1 + 200);
+    pricing.leave(D1 + 260, D1 + 860, s.offR);
+
+    // Copy writes the title once the helix has all but settled.
+    var nn = ng.steps.length - 1;
+    var C0 = T1 + Math.min(Math.max(tau * Math.log(R / .012), 420), 760);
+    var C1 = C0 + Math.min(Math.max(nn * 26, 260), 520);
+    if (nn >= 1) {
+      s.touch(nameEl);
+      copy.at(Math.max(0, C0 - 760), s.offL, nameStart.y + 40);
+      copy.at(C0 - 70, nameStart.x - 4, nameStart.y + 6);
+      copy.down(C0 - 70, C0);
+      var W = ng.w + 30;
+      s.track(function (t) {
+        var p = E.prog(t, C0, C1 - C0);
+        var st = ng.steps[Math.round(p * nn)];
+        nameEl.style.clipPath = t < C0 ? 'inset(0 100% 100% 0)' : p >= 1 ? 'none' :
+          'polygon(-30px -60px,' + W + 'px -60px,' + W + 'px ' + st.top + 'px,' + st.x + 'px ' + st.top + 'px,' +
+          st.x + 'px ' + (st.bottom + 3) + 'px,-30px ' + (st.bottom + 3) + 'px)';
+        var lit = t <= C1 || Math.floor((t - C1) / 240) % 2 === 1;
+        var on = t >= C0 - 80 && t < C1 + 420 && lit;
+        if (on) caretAt(st);
+        caret.style.opacity = on ? '1' : '0';
+      });
+      s.until(C1 + 420);
+      copy.hold(C1 + 140);
+      copy.leave(C1 + 220, C1 + 820, s.offL);
+    } else {
+      copy.at(0, s.offL, cy).leave(0, 10, s.offL);
+    }
+
+    // Polish sets the open badge down on the middle card.
+    var B0 = Math.max(C1 - 300, T1 + 600);
+    var bx = bb.x + bb.w / 2, by = bb.y + bb.h / 2;
+    polish.at(Math.max(0, B0 - 700), s.offR, by - 50);
+    polish.at(B0 - 40, bx + 6, by + 8);
+    polish.down(B0 - 40, B0 + 120);
+    s.pop(badge, B0, 420);
+    polish.hold(B0 + 500);
+    polish.leave(B0 + 540, B0 + 1100, s.offR);
   }
 })();

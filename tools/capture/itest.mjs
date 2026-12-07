@@ -191,5 +191,30 @@ const watch = (p) => { p.on('pageerror', (e) => errs.push(e.message)); p.on('con
   ok('me: about readable after scroll', await p.evaluate(() => { const r = document.querySelector('h1').getBoundingClientRect(); return r.bottom < innerHeight + 2000 && document.documentElement.scrollWidth <= innerWidth; }));
   await ctx.close();
 }
+// 9. experience: cursor build, date line, DNA carousel, nav at the bottom, lamp swing
+{
+  const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } });
+  const p = await ctx.newPage(); watch(p);
+  await p.goto(U + 'experience.html'); await p.waitForTimeout(600);
+  ok('experience: build running', await p.evaluate(() => document.body.classList.contains('ag-building')));
+  await p.waitForFunction(() => document.body.classList.contains('ag-built'), null, { timeout: 12000 });
+  ok('experience: no cursors left', await p.evaluate(() => document.querySelectorAll('.ag-layer, .ag-cursor').length === 0));
+  ok('experience: eight dates', (await p.locator('.xp-tick').count()) === 8);
+  ok('experience: nav at the bottom', await p.evaluate(() => document.querySelector('.nav').getBoundingClientRect().top > innerHeight - 140));
+  await p.mouse.move(720, 400); await p.mouse.down(); await p.mouse.move(520, 400, { steps: 6 });
+  ok('experience: lamp swings with the carousel', await p.evaluate(() => Math.abs(parseFloat(document.querySelector('.lamp').style.rotate) || 0) > 0.5));
+  await p.mouse.up(); await p.waitForTimeout(1500);
+  ok('experience: drag does not open', !(await p.isVisible('.xp-dialog')));
+  await p.mouse.click(720, 400); await p.waitForTimeout(1200);
+  ok('experience: click opens the centre role', await p.isVisible('.xp-dialog'));
+  await p.keyboard.press('Escape'); await p.waitForTimeout(1000);
+  ok('experience: escape closes', !(await p.isVisible('.xp-dialog')));
+  await p.goto(U + 'lab.html'); await p.keyboard.press('Shift'); await p.waitForTimeout(400);
+  ok('other pages: nav at the top', await p.evaluate(() => document.querySelector('.nav').getBoundingClientRect().top < 40));
+  await p.goto(U + 'projects.html'); await p.keyboard.press('Shift'); await p.waitForTimeout(600);
+  await p.keyboard.press('ArrowRight'); await p.waitForTimeout(120);
+  ok('projects: lamp swings with the carousel', await p.evaluate(() => Math.abs(parseFloat(document.querySelector('.lamp').style.rotate) || 0) > 0.2));
+  await ctx.close();
+}
 console.log('errors:', errs);
 await b.close();

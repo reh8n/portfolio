@@ -212,15 +212,15 @@ body.page-experience .nav-link::after { top: auto; bottom: calc(100% + 13px); tr
 .xp-slide.is-current .xp-open-badge { opacity: 1; transform: none; }
 .xp-stage.is-dragging .xp-open-badge { opacity: 0; }
 
-/* ---------- entrance (js/experience.js, entrance()) ----------
- * One short take on load: the date line drops in while the cards sweep in from the left.
- * Remove this block and the entrance() call to drop it.
+/* ---------- the build (js/experience.js, build()) ----------
+ * The agent cursors build the first screen on load. Until the first frame the date line and the
+ * cards wait hidden (.xp-pre); if the build never starts they show themselves after 2.6s.
  */
-.xp-first.is-entering .xp-time { animation: xp-time-in .55s var(--ease-out) both; }
-.xp-first.is-entering .xp-stage { animation: xp-stage-in .45s ease-out both; }
-@keyframes xp-time-in { from { opacity: 0; transform: translateY(-14px); } }
-@keyframes xp-stage-in { from { opacity: 0; } }
-/* ---------- end entrance ---------- */
+.xp-first.xp-pre .xp-time, .xp-first.xp-pre .xp-stage { opacity: 0; animation: xp-pre-failsafe 1ms 2.6s forwards; }
+@keyframes xp-pre-failsafe { to { opacity: 1; } }
+/* Copy's caret while it types the middle card's title: inside the card, so it turns with it. */
+.xp-caret { position: absolute; z-index: 2; left: 0; top: 0; width: 2.5px; border-radius: 2px; background: #f2603a; pointer-events: none; }
+/* ---------- end build ---------- */
 
 /* ---------- the open role ---------- */
 
@@ -327,8 +327,4 @@ body.page-experience .nav-link::after { top: auto; bottom: calc(100% + 13px); tr
 }
 @media (max-width: 359px) {
   .xp-tick-date { font-size: 11px; letter-spacing: .02em; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .xp-first.is-entering .xp-time, .xp-first.is-entering .xp-stage { animation: none; }
 }
