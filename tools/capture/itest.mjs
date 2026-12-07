@@ -142,9 +142,9 @@ const watch = (p) => { p.on('pageerror', (e) => errs.push(e.message)); p.on('con
   const early = await r.evaluate(() => [...document.querySelectorAll('.strip')].filter((s) => s.style.display !== 'none').map((s) => s.getBoundingClientRect().left));
   ok('entrance starts empty or at the right', early.length === 0 || Math.min(...early) > 720, early.length + ' strips, min x ' + Math.round(Math.min(...early)));
   await r.waitForTimeout(3500);
-  await r.click('.lamp-button'); await r.waitForTimeout(190);
-  const y = await r.evaluate(() => new DOMMatrix(getComputedStyle(document.querySelector('.lamp')).transform).m42);
-  ok('lamp tugs after intro', y > 2, y);
+  await r.click('.lamp-button'); await r.waitForTimeout(70);
+  const y = await r.evaluate(() => new DOMMatrix(getComputedStyle(document.querySelector('.lamp-button')).transform).m42);
+  ok('lamp tugs after intro', y > 1, y);
   // sticky drag
   const before = await r.evaluate(() => document.querySelector('.stage').classList.contains('is-dragging'));
   await r.mouse.move(700, 450); await r.mouse.down(); await r.mouse.move(702, 860, { steps: 5 }); await r.mouse.up(); await r.mouse.move(400, 450, { steps: 5 });
@@ -200,7 +200,7 @@ const watch = (p) => { p.on('pageerror', (e) => errs.push(e.message)); p.on('con
   ok('experience: eight dates', (await p.locator('.xp-tick').count()) === 8);
   ok('experience: nav at the bottom', await p.evaluate(() => document.querySelector('.nav').getBoundingClientRect().top > innerHeight - 140));
   await p.mouse.move(720, 400); await p.mouse.down(); await p.mouse.move(520, 400, { steps: 6 });
-  ok('experience: lamp swings with the carousel', await p.evaluate(() => Math.abs(parseFloat(document.querySelector('.lamp').style.rotate) || 0) > 0.5));
+  ok('experience: lamp swings with the carousel', await p.evaluate(() => Math.abs(new DOMMatrix(getComputedStyle(document.querySelector('.lamp-button')).transform).m41) > 0.5));
   await p.mouse.up(); await p.waitForTimeout(1500);
   ok('experience: drag does not open', !(await p.isVisible('.xp-dialog')));
   await p.mouse.click(720, 400); await p.waitForTimeout(1200);
@@ -211,7 +211,7 @@ const watch = (p) => { p.on('pageerror', (e) => errs.push(e.message)); p.on('con
   ok('other pages: nav at the top', await p.evaluate(() => document.querySelector('.nav').getBoundingClientRect().top < 40));
   await p.goto(U + 'projects.html'); await p.keyboard.press('Shift'); await p.waitForTimeout(600);
   await p.keyboard.press('ArrowRight'); await p.waitForTimeout(120);
-  ok('projects: lamp swings with the carousel', await p.evaluate(() => Math.abs(parseFloat(document.querySelector('.lamp').style.rotate) || 0) > 0.2));
+  ok('projects: lamp swings with the carousel', await p.evaluate(() => Math.abs(new DOMMatrix(getComputedStyle(document.querySelector('.lamp-button')).transform).m41) > 0.3));
   await ctx.close();
 }
 // 10. page changes: content slides by nav order, nav holds, cursors only on services

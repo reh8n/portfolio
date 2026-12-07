@@ -70,7 +70,7 @@
 </header>
 <script>
 /* Hand-over from the last page: the nav's dark pill starts on the page you came from and moves to
-   this one, and the nav itself glides when the two pages keep it at different ends of the screen. */
+   this one, and the nav drops in when the two pages keep it at different ends of the screen. */
 (function () {
   var d = document.documentElement, from = d.getAttribute('data-from');
   if (!from) return;
@@ -83,13 +83,13 @@
     requestAnimationFrame(function () { requestAnimationFrame(back); });
     setTimeout(back, 300);   // a hidden tab gets no frames
   }
+  // Experience keeps the nav at the bottom. Leaving it, the nav dropped off the bottom of the last
+  // page and now drops in from above; going to it, the nav lifted off the top and now rises from below.
   var here = '{{page}}', wrap = document.querySelector('.nav-wrap');
   if (wrap && wrap.animate && (here === 'experience') !== (from === 'experience')) {
-    var box = wrap.getBoundingClientRect();
-    var top = parseFloat(getComputedStyle(d).getPropertyValue('--nav-top')) || 18;
-    var before = here === 'experience' ? top : window.innerHeight - top - box.height;
-    wrap.animate([{ transform: 'translateY(' + (before - box.top).toFixed(1) + 'px)' }, { transform: 'none' }],
-      { duration: 620, easing: 'cubic-bezier(.3,.7,.2,1)' });
+    var away = here === 'experience' ? 160 : -160;
+    wrap.animate([{ transform: 'translateY(' + away + 'px)' }, { transform: 'none' }],
+      { duration: 560, easing: 'cubic-bezier(.2,.9,.25,1.12)', fill: 'backwards' });
   }
 })();
 </script>
