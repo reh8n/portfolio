@@ -9,7 +9,7 @@
  * 3. Life: the portrait leans a little toward the pointer; the About pictures drift with scroll.
  *
  * The held state (blurred, dim, a little large) is css/me.css's, from the first paint, with all of
- * the hero already in it. This script only animates out of it and then adds .me-settled, which
+ * the hero already in it, and the nav pill held blurred and dim beside it. This script only animates out of it and then adds .me-settled, which
  * drops the hold. It never writes the hold itself, so the hero cannot paint sharp and then blur.
  */
 (function () {
@@ -27,6 +27,8 @@
   var finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
   var HOLD = { filter: 'blur(22px)', opacity: 0.5, transform: 'scale(1.04)' };   // as in css/me.css
+  var NAV_HOLD = { filter: 'blur(22px)', opacity: 0.5 };
+  var nav = document.querySelector('.nav');
 
   // Play the entrance only at the top of the page, with motion allowed, and only if the CSS
   // failsafe (it un-blurs the hero by itself from 3s) has not begun.
@@ -144,9 +146,10 @@
   var navName = document.querySelector('.nav-name > span') || document.querySelector('.nav-name');
   var fly = null;
 
-  var focus = null;
+  var focus = null, navFocus = null;
   function bail() {
     if (focus) focus.cancel();
+    if (navFocus) navFocus.cancel();
     settle();
     if (fly) fly.remove();
   }
@@ -206,9 +209,18 @@
       // .me-settled can drop the rule and the animation go in the same frame.
       focus = stick.animate([HOLD, { filter: 'blur(0px)', opacity: 1, transform: 'none' }],
         { duration: 1100, easing: 'cubic-bezier(.25,.6,.3,1)', fill: 'forwards' });
-      var a = focus;
-      if (skipped) a.finish(); else wakers.push(function () { a.finish(); });
-      var sharp = focus.finished.catch(function () {});
+      // The nav comes into focus with it, on the same curve. The animation only overrides the CSS
+      // hold while it runs and is cancelled at the end, so no filter stays on the nav.
+      var held = [focus];
+      if (nav) {
+        navFocus = nav.animate([NAV_HOLD, { filter: 'blur(0px)', opacity: 1 }],
+          { duration: 1100, easing: 'cubic-bezier(.25,.6,.3,1)', fill: 'forwards' });
+        held.push(navFocus);
+      }
+      held.forEach(function (a) {
+        if (skipped) a.finish(); else wakers.push(function () { a.finish(); });
+      });
+      var sharp = Promise.all(held.map(function (a) { return a.finished.catch(function () {}); }));
       var gone = play(word, [
         { filter: 'blur(0px)', opacity: 1, transform: 'scale(1)' },
         { filter: 'blur(18px)', opacity: 0, transform: 'scale(1.16)' }
@@ -219,7 +231,8 @@
     wakers.length = 0;   // a late click or key has nothing left to skip
     settle();
     if (focus) focus.cancel();
-    focus = null;
+    if (navFocus) navFocus.cancel();
+    focus = navFocus = null;
     if (fly) fly.remove();
     fly = null;
   }).catch(bail);

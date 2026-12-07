@@ -53,19 +53,30 @@
 .me-row:nth-child(4n+1) .me-track { animation-delay: -118s; }
 @keyframes me-drift { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 
-/* The portrait stands bottom centre, in front of the wall. */
+/*
+ * The portrait stands bottom centre, in front of the wall. It is sized by CSS alone, so the
+ * picture can be swapped for one of any shape: its box is --size wide, the picture inside is
+ * never taller than --tall, and it always stands on the bottom edge of the screen.
+ */
 .me-portrait {
-  --size: min(40vw, 68svh, 760px);
+  --size: min(46vw, 820px);
+  --tall: 72svh;
   position: absolute;
   z-index: 1;
-  left: 0;
-  right: 0;
+  left: 50%;
   bottom: 0;
   width: var(--size);
-  margin: 0 auto;
+  margin-left: calc(var(--size) / -2);
   transform-origin: 50% 100%;
 }
-.me-portrait-tilt img { width: 100%; height: auto; }
+.me-portrait-tilt img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: var(--tall);
+  object-fit: contain;
+  object-position: 50% 100%;
+}
 
 .me-cue {
   position: absolute;
@@ -133,8 +144,18 @@
     will-change: transform, filter, opacity;
   }
   .js .page-me:not(.me-live) .me-stick { animation: me-wake 1s var(--ease-out) 3s forwards; }
+  /* The nav pill is held the same way (blurred and dim, not scaled) and comes into focus with
+     the hero. It ends on filter: none, never blur(0): any filter left on the nav would trap its
+     fixed and absolutely placed parts. The lamp is left sharp. */
+  .js .page-me:not(.me-settled) .nav {
+    filter: blur(22px);
+    opacity: .5;
+    will-change: filter, opacity;
+  }
+  .js .page-me:not(.me-live) .nav { animation: me-wake-nav 1s var(--ease-out) 3s forwards; }
 }
 @keyframes me-wake { to { filter: blur(0); opacity: 1; transform: none; } }
+@keyframes me-wake-nav { to { filter: none; opacity: 1; } }
 
 /* ---------- about ---------- */
 
@@ -165,7 +186,7 @@
 .me-block + .me-block { margin-top: clamp(64px, 9vw, 132px); }
 
 .me-title {
-  margin: 20px 0 clamp(26px, 3.4vw, 44px);
+  margin: 0 0 clamp(26px, 3.4vw, 44px);
   font-weight: 700;
   font-size: clamp(46px, 8.4vw, 118px);
   line-height: .96;
@@ -229,7 +250,9 @@
 }
 @media (max-width: 600px) {
   .me-wall { font-size: clamp(38px, 12.5vw, 64px); }
-  .me-portrait { --size: min(82vw, 64svh); }
+  /* On a phone the portrait fills the screen: a little wider than it, standing on the bottom
+     edge, its head clear of the nav. */
+  .me-portrait { --size: 118vw; --tall: calc(100svh - var(--nav-top) - var(--nav-h) - 28px); }
   .me-cue { display: none; }
 }
 
