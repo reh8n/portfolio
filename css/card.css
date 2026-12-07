@@ -1,0 +1,74 @@
+/*
+ * The card page (card.html): reached from a QR code, not from the nav. A business card, a button
+ * that saves the contact, what I do, and one link to the rest of the site. Classes start bc-.
+ */
+
+.bc {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(18px, 3vh, 28px);
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: calc(var(--nav-top) + var(--nav-h) + clamp(26px, 5vh, 56px)) 20px clamp(40px, 7vh, 72px);
+}
+@media (max-width: 859px) {
+  /* room for the lamp, which hangs under the end of the nav on phones */
+  .bc { padding-top: calc(var(--nav-top) + var(--nav-h) + 74px); }
+}
+
+/* The card is always ink on the page: dark in the light theme, light in the dark one. */
+.bc-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "top top" "who face" "lines lines";
+  align-items: end;
+  gap: 18px 16px;
+  width: 100%;
+  padding: clamp(20px, 5.5vw, 28px);
+  border-radius: 26px;
+  background: var(--ink);
+  color: var(--on-ink);
+  box-shadow: 0 2px 6px rgba(16, 20, 28, .1), 0 40px 70px -34px rgba(16, 20, 28, .6);
+  overflow: hidden;
+}
+/* a slow sheen, like light across a printed card */
+.bc-card::before {
+  content: "";
+  position: absolute;
+  inset: -40% -60%;
+  background: linear-gradient(115deg, transparent 42%, color-mix(in srgb, var(--on-ink) 9%, transparent) 50%, transparent 58%);
+  animation: bc-sheen 7s var(--ease-in-out) infinite;
+  pointer-events: none;
+}
+@keyframes bc-sheen { from { transform: translateX(-30%); } to { transform: translateX(30%); } }
+
+.bc-top { grid-area: top; display: flex; justify-content: space-between; gap: 12px; font-size: 12.5px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; }
+.bc-place { opacity: .6; }
+.bc-who { grid-area: who; min-width: 0; }
+.bc-name { font-weight: 700; font-size: clamp(38px, 11.5vw, 54px); line-height: .95; letter-spacing: -.045em; }
+.bc-role { margin-top: 12px; max-width: 26ch; font-size: 14.5px; line-height: 1.4; opacity: .78; text-wrap: pretty; }
+.bc-face { grid-area: face; width: clamp(84px, 25vw, 112px); height: auto; aspect-ratio: 1; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 3px color-mix(in srgb, var(--on-ink) 16%, transparent); }
+
+.bc-lines { grid-area: lines; display: grid; margin: 0; padding: 6px 0 0; list-style: none; border-top: 1px solid color-mix(in srgb, var(--on-ink) 18%, transparent); }
+.bc-lines a { display: flex; align-items: center; gap: 12px; min-height: 44px; color: inherit; font-size: 15.5px; font-weight: 500; text-decoration: none; overflow-wrap: anywhere; }
+.bc-lines a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.bc-lines li + li { border-top: 1px solid color-mix(in srgb, var(--on-ink) 10%, transparent); }
+.bc-lines svg { flex: none; width: 18px; height: 18px; opacity: .7; }
+
+.bc-actions { display: grid; gap: 10px; width: 100%; }
+.bc-actions .btn, .bc-site { justify-content: center; }
+.bc-save { min-height: 58px; font-size: 18px; }
+.bc-links { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+.bc-skills { width: 100%; padding: clamp(20px, 5vw, 26px); border-radius: 26px; background: var(--surface); }
+.bc-skills h2 { font-weight: 700; font-size: 22px; letter-spacing: -.03em; line-height: 1.1; }
+.bc-skills dl { display: grid; margin: 12px 0 0; }
+.bc-skills dl > div { padding: 13px 0; border-top: 1px solid var(--line); }
+.bc-skills dt { font-weight: 600; font-size: 16px; letter-spacing: -.01em; }
+.bc-skills dd { margin: 3px 0 0; color: var(--ink-2); font-size: 14.5px; line-height: 1.45; }
+
+.bc-site { width: 100%; min-height: 54px; background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); }

@@ -238,6 +238,7 @@
     var file = url.pathname.split('/').pop().replace(/\.html$/, '');
     if (file === '' || file === 'index') return 'home';
     if (file === 'lively' || file === 'prospector') return 'projects';
+    if (file === 'card') return 'card';
     return file;
   }
 

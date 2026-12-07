@@ -14,6 +14,7 @@ A page starts with a comment block of `key: value` lines:
     js: js/home.js        (optional, extra scripts, comma separated)
     footer: no            (optional, leaves the footer out)
     image: img/x.webp     (optional, the link-preview picture; og.png otherwise)
+    robots: noindex       (optional, keeps the page out of search engines)
     absolute: yes         (optional, makes every local path start at /, for the 404 page which is served at any depth)
     -->
 """
@@ -57,6 +58,7 @@ def build() -> int:
             "image": meta.get("image", "og.png"),
             "css": "\n".join(f'<link rel="stylesheet" href="{f}">' for f in files("css")),
             "js": "\n".join(f'<script src="{f}" defer></script>' for f in files("js")),
+            "robots": f'<meta name="robots" content="{html.escape(meta["robots"], quote=True)}">' if meta.get("robots") else "",
             "footer": "" if meta.get("footer") == "no" else footer,
             "body": body.strip(),
         }.items():
