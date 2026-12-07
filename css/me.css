@@ -95,8 +95,6 @@
 @keyframes me-cue { from { transform: translateY(-3px); opacity: .25; } to { transform: translateY(3px); opacity: 1; } }
 
 /* The flying name (made by js/me.js). */
-/* Kept on its own layer while the entrance plays, so the blur stays cheap and clean. */
-.me-entering .me-stick { will-change: transform, filter, opacity; }
 
 .me-fly {
   position: fixed;
@@ -119,22 +117,24 @@
 }
 
 /*
- * Before js/me.js takes over, the hero waits blurred. This only needs CSS to end: if the script
- * never runs, the animation below clears the blur by itself after a short delay. The `.js` class
- * is also taken off the page after 4 seconds when the shared script fails, which drops this rule.
+ * The entrance's held state: blurred, dim and a little large, with everything in it (rows,
+ * portrait, hint) already there under the blur. It is pure CSS, so it is on screen from the very
+ * first paint, before any script runs. js/me.js animates out of it and then adds .me-settled,
+ * which drops it; when the entrance does not play (scrolled down, script late) it adds
+ * .me-settled at once. If the script never arrives (no .me-live), the hero clears by itself
+ * from 3s. The `.js` class is also taken off the page after 4 seconds when the shared script
+ * fails, which drops this rule too. With reduced motion there is no hold at all.
  */
 @media (prefers-reduced-motion: no-preference) {
-  .js .page-me:not(.me-live) .me-stick { animation: me-wake 1s var(--ease-out) 2.4s both; }
+  .js .page-me:not(.me-settled) .me-stick {
+    filter: blur(22px);
+    opacity: .5;
+    transform: scale(1.04);
+    will-change: transform, filter, opacity;
+  }
+  .js .page-me:not(.me-live) .me-stick { animation: me-wake 1s var(--ease-out) 3s forwards; }
 }
-@keyframes me-wake { from { filter: blur(22px); opacity: .5; transform: scale(1.04); } }
-
-/* The agent cursors (js/agents.js, started by js/me.js) lay the rows, draw the portrait and set
-   the hint down, so those wait hidden from the first paint until the build starts (ag-building)
-   or is not played (ag-built). If nothing takes over, they show by themselves after 2.6s. */
-@media (prefers-reduced-motion: no-preference) {
-  .js .page-me:not(.ag-building):not(.ag-built) :is(.me-row, .me-portrait, .me-cue) { opacity: 0; animation: me-failsafe 1ms 2.6s forwards; }
-}
-@keyframes me-failsafe { to { opacity: 1; } }
+@keyframes me-wake { to { filter: blur(0); opacity: 1; transform: none; } }
 
 /* ---------- about ---------- */
 

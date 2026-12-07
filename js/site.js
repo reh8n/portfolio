@@ -1,4 +1,4 @@
-/* Shared behaviour for every page: the theme lamp, rise-in on scroll, the contact form. */
+/* Shared behaviour for every page: the theme lamp, page changes, the contact form. */
 (function () {
   'use strict';
   window.__site = true;       // tells the failsafe in the page head that this file arrived
@@ -86,23 +86,47 @@
     if (e.key === 'theme' && (e.newValue === 'dark' || e.newValue === 'light')) paintTheme(e.newValue);
   });
 
-  /* ---------- rise in on scroll ---------- */
+  /* ---------- page changes ---------- */
 
-  var rises = [].slice.call(document.querySelectorAll('.rise'));
-  if (rises.length) {
-    if (calm || !('IntersectionObserver' in window)) {
-      rises.forEach(function (el) { el.classList.add('in'); });
-    } else {
-      var seen = new IntersectionObserver(function (entries) {
-        entries.forEach(function (entry) {
-          if (!entry.isIntersecting) return;
-          entry.target.classList.add('in');
-          seen.unobserve(entry.target);
-        });
-      }, { rootMargin: '0px 0px -8% 0px', threshold: 0.06 });
-      rises.forEach(function (el) { seen.observe(el); });
-    }
+  // A link to another page of the site: the content slides out toward the side the next page is
+  // not on, then the link is followed. The page head of the next page reads pg-from and brings
+  // its content in from the other side. The nav and lamp are left alone.
+  var ORDER = ['home', 'projects', 'services', 'me', 'experience', 'lab', 'contact'];
+  var here = (document.body.className.match(/\bpage-([\w-]+)/) || [])[1] || '';
+  var leaving = false;
+
+  function pageOf(url) {
+    var file = url.pathname.split('/').pop().replace(/\.html$/, '');
+    if (file === '' || file === 'index') return 'home';
+    if (file === 'lively' || file === 'prospector') return 'projects';
+    return file;
   }
+
+  document.addEventListener('click', function (e) {
+    if (leaving || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    var link = e.target.closest && e.target.closest('a[href]');
+    if (!link || link.target === '_blank' || link.hasAttribute('download')) return;
+    var url;
+    try { url = new URL(link.href, location.href); } catch (err) { return; }
+    if (url.origin !== location.origin || !/^https?:$/.test(url.protocol)) return;
+    if (url.pathname === location.pathname && url.search === location.search) return;   // a jump within this page
+    if (!/(\/|\.html)$/.test(url.pathname)) return;                                     // a file, not a page
+    try { sessionStorage.setItem('pg-from', here); } catch (err) {}
+    if (calm) return;
+    e.preventDefault();
+    leaving = true;
+    var a = ORDER.indexOf(here), b = ORDER.indexOf(pageOf(url));
+    root.style.setProperty('--leave-x', a >= 0 && b >= 0 && b < a ? '44px' : '-44px');
+    root.classList.add('is-leaving');
+    setTimeout(function () { location.href = url.href; }, 150);
+  });
+  // Back from the page cache: the content was left slid out.
+  window.addEventListener('pageshow', function (e) {
+    if (!e.persisted) return;
+    leaving = false;
+    root.classList.remove('is-leaving');
+    root.removeAttribute('data-enter');
+  });
 
   /* ---------- contact form (Netlify Forms) ---------- */
 

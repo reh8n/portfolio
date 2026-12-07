@@ -49,7 +49,7 @@ const watch = (p) => { p.on('pageerror', (e) => errs.push(e.message)); p.on('con
   await Promise.all([p.waitForNavigation({ timeout: 5000 }).catch(() => {}), p.mouse.click(hit, 450)]);
   ok('click opens a project', /projects\.html#|lively\.html|prospector\.html/.test(p.url()), p.url());
   // name link
-  await p.click('.nav-name'); await p.waitForLoadState();
+  await Promise.all([p.waitForURL('**/me.html'), p.click('.nav-name')]); await p.waitForTimeout(400);
   ok('name goes to me', p.url().endsWith('me.html'), p.url());
   ok('me marked current', await p.getAttribute('.nav-name', 'aria-current') === 'page');
   await ctx.close();
@@ -81,7 +81,7 @@ const watch = (p) => { p.on('pageerror', (e) => errs.push(e.message)); p.on('con
   const c2 = await b.newContext({ viewport: { width: 1440, height: 900 }, javaScriptEnabled: false });
   const q = await c2.newPage(); await q.goto(U); await q.screenshot({ path: 't/nojs.png' });
   ok('no js: name and tiles visible', await q.isVisible('.nav-name') && await q.isVisible('.tile img'));
-  await q.goto(U + 'experience.html'); ok('no js: content visible', await q.evaluate(() => getComputedStyle(document.querySelector('.rise')).opacity === '1'));
+  await q.goto(U + 'experience.html'); ok('no js: content visible', await q.evaluate(() => getComputedStyle(document.querySelector('main')).opacity === '1' && document.querySelector('main').getBoundingClientRect().height > 300));
   await q.goto(U + 'projects.html'); ok('no js: all eight projects listed', (await q.locator('.cf-name:visible').count()) === 8 && (await q.locator('.cf-link:visible').count()) >= 7);
   await q.goto(U + 'services.html'); ok('no js: services and prices visible', await q.isVisible('.sv-panel') && (await q.locator('.sv-panel:visible').count()) === 2);
   await q.goto(U + 'me.html'); ok('no js: portrait and about visible', await q.isVisible('h1') && await q.evaluate(() => getComputedStyle(document.querySelector('.me-stick')).filter === 'none'));
@@ -126,7 +126,7 @@ const watch = (p) => { p.on('pageerror', (e) => errs.push(e.message)); p.on('con
   await q.goto(U); await q.waitForTimeout(4600);
   ok('scripts blocked: home revealed', await q.evaluate(() => !document.documentElement.classList.contains('intro-pending') && getComputedStyle(document.querySelector('.nav-name')).visibility === 'visible'));
   await q.goto(U + 'experience.html'); await q.waitForTimeout(4600);
-  ok('scripts blocked: content revealed', await q.evaluate(() => getComputedStyle(document.querySelector('.rise')).opacity === '1'));
+  ok('scripts blocked: content revealed', await q.evaluate(() => getComputedStyle(document.querySelector('main')).opacity === '1' && document.querySelector('main').getBoundingClientRect().height > 300));
   await q.goto(U + 'projects.html'); await q.waitForTimeout(4600);
   ok('scripts blocked: projects listed', (await q.locator('.cf-name:visible').count()) === 8);
   await q.goto(U + 'services.html'); await q.waitForTimeout(4600);
@@ -191,14 +191,12 @@ const watch = (p) => { p.on('pageerror', (e) => errs.push(e.message)); p.on('con
   ok('me: about readable after scroll', await p.evaluate(() => { const r = document.querySelector('h1').getBoundingClientRect(); return r.bottom < innerHeight + 2000 && document.documentElement.scrollWidth <= innerWidth; }));
   await ctx.close();
 }
-// 9. experience: cursor build, date line, DNA carousel, nav at the bottom, lamp swing
+// 9. experience: no cursor build, date line, DNA carousel, nav at the bottom, lamp swing
 {
   const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } });
   const p = await ctx.newPage(); watch(p);
   await p.goto(U + 'experience.html'); await p.waitForTimeout(600);
-  ok('experience: build running', await p.evaluate(() => document.body.classList.contains('ag-building')));
-  await p.waitForFunction(() => document.body.classList.contains('ag-built'), null, { timeout: 12000 });
-  ok('experience: no cursors left', await p.evaluate(() => document.querySelectorAll('.ag-layer, .ag-cursor').length === 0));
+  ok('experience: no cursor build', await p.evaluate(() => !window.Agents && !document.body.classList.contains('ag-building') && document.querySelectorAll('.ag-layer, .ag-cursor').length === 0));
   ok('experience: eight dates', (await p.locator('.xp-tick').count()) === 8);
   ok('experience: nav at the bottom', await p.evaluate(() => document.querySelector('.nav').getBoundingClientRect().top > innerHeight - 140));
   await p.mouse.move(720, 400); await p.mouse.down(); await p.mouse.move(520, 400, { steps: 6 });
@@ -214,6 +212,32 @@ const watch = (p) => { p.on('pageerror', (e) => errs.push(e.message)); p.on('con
   await p.goto(U + 'projects.html'); await p.keyboard.press('Shift'); await p.waitForTimeout(600);
   await p.keyboard.press('ArrowRight'); await p.waitForTimeout(120);
   ok('projects: lamp swings with the carousel', await p.evaluate(() => Math.abs(parseFloat(document.querySelector('.lamp').style.rotate) || 0) > 0.2));
+  await ctx.close();
+}
+// 10. page changes: content slides by nav order, nav holds, cursors only on services
+{
+  const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } });
+  const p = await ctx.newPage(); watch(p);
+  await p.goto(U + 'contact.html'); await p.waitForTimeout(400);
+  ok('direct load: no slide', await p.evaluate(() => !document.documentElement.hasAttribute('data-enter')));
+  await Promise.all([p.waitForURL('**/lab.html'), p.click('.nav a[data-page="lab"]')]);
+  ok('contact to lab: comes in from the left', await p.evaluate(() => document.documentElement.getAttribute('data-enter') === 'prev'));
+  await p.waitForTimeout(700);
+  ok('lab: pill on Lab, content settled', await p.evaluate(() => document.querySelector('.nav [aria-current]').dataset.page === 'lab' && getComputedStyle(document.querySelector('main')).opacity === '1'));
+  await Promise.all([p.waitForURL('**/contact.html'), p.click('.nav a[data-page="contact"]')]);
+  ok('lab to contact: comes in from the right', await p.evaluate(() => document.documentElement.getAttribute('data-enter') === 'next'));
+  await Promise.all([p.waitForURL(U), p.click('.nav a[data-page="home"]')]);
+  await p.waitForTimeout(500);
+  ok('home from another page: no intro replay', await p.evaluate(() => !document.documentElement.classList.contains('intro-pending') && getComputedStyle(document.querySelector('.stage')).opacity === '1'));
+  ok('home: tagline and drag hint gone', await p.evaluate(() => !document.querySelector('.home-line, .home-hint')));
+  await p.goBack(); await p.waitForTimeout(500);
+  ok('back: content visible', await p.evaluate(() => getComputedStyle(document.querySelector('main')).opacity === '1'));
+  for (const page of ['projects', 'me', 'experience', 'lab', 'contact', 'lively', 'prospector']) {
+    await p.goto(U + page + '.html'); await p.waitForTimeout(500);
+    ok(page + ': no cursors', await p.evaluate(() => !window.Agents && document.querySelectorAll('.ag-layer, .ag-cursor').length === 0));
+  }
+  await p.goto(U + 'services.html'); await p.waitForTimeout(500);
+  ok('services: cursors still build', await p.evaluate(() => !!window.Agents && (document.body.classList.contains('ag-building') || document.body.classList.contains('ag-built'))));
   await ctx.close();
 }
 console.log('errors:', errs);

@@ -7,9 +7,10 @@
  * 2. Scroll: the hero's frame sticks while the portrait sinks away and the rows of type slide
  *    apart, then the About section rises over it. Transforms and opacity only.
  * 3. Life: the portrait leans a little toward the pointer; the About pictures drift with scroll.
- * 4. Build: while the name flies, the agent cursors of js/agents.js lay the rows of wall text
- *    (Copy from the left, Pricing from the right), Layout draws the portrait in with a
- *    selection box, Polish slides it onto the centre line and sets the scroll hint down.
+ *
+ * The held state (blurred, dim, a little large) is css/me.css's, from the first paint, with all of
+ * the hero already in it. This script only animates out of it and then adds .me-settled, which
+ * drops the hold. It never writes the hold itself, so the hero cannot paint sharp and then blur.
  */
 (function () {
   'use strict';
@@ -25,24 +26,15 @@
   var calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
-  var HOLD = { filter: 'blur(22px)', opacity: '0.5', transform: 'scale(1.04)' };
+  var HOLD = { filter: 'blur(22px)', opacity: 0.5, transform: 'scale(1.04)' };   // as in css/me.css
 
-  function clearHold() { stick.style.filter = stick.style.opacity = stick.style.transform = ''; }
-
-  // Take over from the CSS fallback in the same frame, so the hero never flashes sharp first.
-  var entering = !calm && !!stick.animate && window.scrollY < 40;
-  if (entering) { body.classList.add('me-entering'); stick.style.filter = HOLD.filter; stick.style.opacity = HOLD.opacity; stick.style.transform = HOLD.transform; }
+  // Play the entrance only at the top of the page, with motion allowed, and only if the CSS
+  // failsafe (it un-blurs the hero by itself from 3s) has not begun.
+  var now = document.timeline && document.timeline.currentTime != null ? document.timeline.currentTime : 0;
+  var entering = !calm && !!stick.animate && window.scrollY < 40 && now < 2600;
+  function settle() { body.classList.add('me-settled'); body.classList.remove('me-entering'); }
+  if (entering) body.classList.add('me-entering'); else settle();
   body.classList.add('me-live');
-
-  // The cursors' build waits for the name to start flying (see the entrance below). Until then
-  // the rows, the portrait and the hint stay hidden by css/me.css; ag-built shows them.
-  var show = null;
-  if (entering && window.Agents) {
-    show = window.Agents.show({ manual: true, latest: 1500, plan: build, onFinish: function () { show = null; lastP = -1; schedule(); } });
-    if (show.done) show = null;
-  } else {
-    body.classList.add('ag-built');
-  }
 
   /* ---------- scroll ---------- */
 
@@ -76,8 +68,7 @@
     var q = clamp(p / 0.7);                  // the hero is cleared by about 70% of its run
     var fade = 1 - smooth(0.12, 1, q);
     var w = window.innerWidth;
-    // At the top everything is as written (no inline styles), so css/me.css can hide the
-    // rows, portrait and hint before the build without this undoing it.
+    // At the top everything is as written (no inline styles).
     for (var i = 0; i < rows.length; i++) {
       var row = rows[i];
       if (calm) { row.style.opacity = q ? fade.toFixed(3) : ''; continue; }
@@ -100,8 +91,7 @@
     queued = false;
     var y = window.scrollY;
     var p = clamp((y - start) / span);
-    // While the cursors build the hero it is theirs; any scroll ends the build first.
-    if (p !== lastP && !show) { paintHero(p); lastP = p; }
+    if (p !== lastP) { paintHero(p); lastP = p; }
 
     if (!calm) {
       for (var i = 0; i < pics.length; i++) {
@@ -154,10 +144,10 @@
   var navName = document.querySelector('.nav-name > span') || document.querySelector('.nav-name');
   var fly = null;
 
+  var focus = null;
   function bail() {
-    if (show) show.finish();
-    clearHold();
-    body.classList.remove('me-entering');
+    if (focus) focus.cancel();
+    settle();
     if (fly) fly.remove();
   }
   if (!navName) { bail(); return; }
@@ -196,8 +186,6 @@
     word.textContent = navName.textContent;
     fly.appendChild(word);
     body.appendChild(fly);
-    if (show && !skipped) show.start();
-    else if (show) show.finish();
 
     // From the nav's name to the middle of the screen, growing toward you.
     var from = navName.getBoundingClientRect();
@@ -213,99 +201,26 @@
     ], { duration: 1350, fill: 'forwards' }).then(function () {
       return wait(220);
     }).then(function () {
-      // The name dissolves as the hero comes into focus behind it.
-      var held = [{ filter: HOLD.filter, opacity: +HOLD.opacity, transform: HOLD.transform }, { filter: 'blur(0px)', opacity: 1, transform: 'none' }];
-      clearHold();
-      var focus = play(stick, held, { duration: 1100, easing: 'cubic-bezier(.25,.6,.3,1)', fill: 'backwards' });
+      // The name dissolves as the hero comes into focus behind it. Until now the hold was the
+      // CSS rule's; the animation starts from the same values and ends held sharp (fill), so
+      // .me-settled can drop the rule and the animation go in the same frame.
+      focus = stick.animate([HOLD, { filter: 'blur(0px)', opacity: 1, transform: 'none' }],
+        { duration: 1100, easing: 'cubic-bezier(.25,.6,.3,1)', fill: 'forwards' });
+      var a = focus;
+      if (skipped) a.finish(); else wakers.push(function () { a.finish(); });
+      var sharp = focus.finished.catch(function () {});
       var gone = play(word, [
         { filter: 'blur(0px)', opacity: 1, transform: 'scale(1)' },
         { filter: 'blur(18px)', opacity: 0, transform: 'scale(1.16)' }
       ], { duration: 900, easing: 'cubic-bezier(.4,0,.7,.4)', fill: 'forwards' });
-      return Promise.all([focus, gone]);
+      return Promise.all([sharp, gone]);
     });
   }).then(function () {
+    wakers.length = 0;   // a late click or key has nothing left to skip
+    settle();
+    if (focus) focus.cancel();
+    focus = null;
     if (fly) fly.remove();
     fly = null;
-    body.classList.remove('me-entering');
   }).catch(bail);
-
-  /* ---------- the build (js/agents.js): times are ms from the start of the name's flight ---------- */
-
-  function build(s) {
-    var E = window.Agents.ease;
-    var vw = s.vw, vh = s.vh;
-    // Measure the hero as it will be, not as it is now (held a little larger while blurred).
-    var held = stick.style.transform;
-    stick.style.transform = 'none';
-    var rowBoxes = rows.map(function (r) { return s.box(r); });
-    var P = s.box(portrait);
-    var img = portrait.querySelector('img');
-    var C = cue ? s.box(cue) : null;
-    stick.style.transform = held;
-
-    // The layer follows the hero's own scale, so selections stay on what they select.
-    s.layer.style.transformOrigin = '50% 60%';
-    s.track(function () {
-      var m = getComputedStyle(stick).transform;
-      s.layer.style.transform = m && m !== 'none' ? m : '';
-    });
-
-    var copy = s.agent('Copy');
-    var pricing = s.agent('Pricing');
-    var layout = s.agent('Layout');
-    var polish = s.agent('Polish');
-
-    /* Copy lays the odd rows from the left, Pricing the even ones from the right. */
-    var shown = [];
-    rowBoxes.forEach(function (b, i) { if (b.y < vh && b.h) shown.push(i); });
-    var STEP = 85, DUR = 640, R0 = 960;
-    var firstL = true, firstR = true;
-    shown.forEach(function (i, k) {
-      var row = rows[i], b = rowBoxes[i];
-      var t0 = R0 + k * STEP;
-      var fromLeft = k % 2 === 0;
-      var a = fromLeft ? copy : pricing;
-      var y = Math.min(b.y + b.h * .55, vh - 30);
-      var x = fromLeft ? Math.max(18, vw * .04) : vw - Math.max(30, vw * .05);
-      if (fromLeft ? firstL : firstR) {
-        a.at(Math.max(0, t0 - 520), fromLeft ? s.offL : s.offR, y);
-        if (fromLeft) firstL = false; else firstR = false;
-      }
-      a.at(t0, x, y, { bend: .06 });
-      a.down(t0, t0 + 90);
-      s.touch(row);
-      s.track(function (t) {
-        var p = E.out(E.prog(t, t0, DUR)), cut = ((1 - p) * 100).toFixed(2) + '%';
-        row.style.clipPath = p >= 1 ? '' : fromLeft ? 'inset(-20% ' + cut + ' -20% 0)' : 'inset(-20% 0 -20% ' + cut + ')';
-      });
-    });
-    // Rows below the screen were never hidden for long; they are simply there.
-    var endRows = R0 + shown.length * STEP;
-    copy.hold(endRows + 60);
-    copy.leave(endRows + 120, endRows + 720, s.offL);
-    pricing.hold(endRows + 140);
-    pricing.leave(endRows + 200, endRows + 800, s.offR);
-
-    /* Layout draws the portrait in, a little out of line. */
-    var DX = -Math.min(44, P.w * .07);
-    var bottom = Math.min(P.y + P.h, vh) - 14;
-    layout.at(700, s.offL, P.y + P.h * .3);
-    s.marquee(portrait, layout, { box: P, radius: 0, from: { x: P.x, y: P.y }, to: { x: P.x + P.w, y: bottom }, t0: 1250, t1: 1980, keep: 420 });
-    layout.hold(2100);
-    layout.leave(2160, 2760, s.offL);
-
-    /* Polish slides it onto the centre line, then sets the scroll hint down. */
-    var face = { x: P.x + P.w / 2, y: P.y + P.h * .42 };
-    polish.at(1500, s.offR, face.y);
-    var n0 = 2250, n1 = 2700;
-    s.nudge(img, polish, { dx: DX, t0: n0, t1: n1, grab: face,
-      guide: { x: vw / 2, top: P.y - 10, height: Math.min(P.h, vh - P.y) + 10, label: 'centred' } });
-    var end = n1 + 300;
-    if (C && C.w) {
-      s.place(cue, polish, { box: C, t0: n1 + 380, t1: n1 + 800, keep: 380 });
-      end = n1 + 980;
-    }
-    polish.hold(end);
-    polish.leave(end + 80, end + 680, s.offR);
-  }
 })();

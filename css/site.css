@@ -85,14 +85,14 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 .skip { position: fixed; top: 10px; left: 10px; z-index: 100; padding: 10px 16px; border-radius: 999px; background: var(--ink); color: var(--on-ink); font-weight: 600; text-decoration: none; transform: translateY(-200%); }
 .skip:focus { transform: none; }
 
-/* Cross-page fades in browsers that support them. */
-@view-transition { navigation: auto; }
-/* One take only: the new page fades in over the old one and nothing slides, because each page then
-   plays its own entrance. The nav and lamp are not named as separate layers: WebKit dropped them
-   for the length of the fade, so they blinked out and back on every page change. */
-::view-transition-old(root) { animation: none; }
-::view-transition-new(root) { animation: vt-in .26s ease-out both; }
-@keyframes vt-in { from { opacity: 0; } }
+/* Page changes: one move, no snapshots. js/site.js slides the old content out before it follows a
+   link; the script in the page head marks which way the new content comes in (data-enter), by the
+   order of the pages in the nav. The nav and the lamp are never part of it, so they hold still. */
+html.is-leaving main, html.is-leaving .footer { opacity: 0; transform: translate3d(var(--leave-x, -44px), 0, 0); transition: opacity .15s ease-in, transform .15s ease-in; }
+html[data-enter] main, html[data-enter] .footer { animation: page-in .5s var(--ease-out) backwards; }
+html[data-enter="next"] { --enter-x: 64px; }
+html[data-enter="prev"] { --enter-x: -64px; }
+@keyframes page-in { from { opacity: 0; transform: translate3d(var(--enter-x, 0), 0, 0); } }
 /* The theme switch grows out of the lamp as a circle. */
 html.theme-wipe::view-transition-old(root), html.theme-wipe::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 html.theme-wipe::view-transition-new(root) { animation: theme-wipe .7s var(--ease-in-out) both; }
@@ -150,13 +150,14 @@ html.theme-wipe::view-transition-new(root) { animation: theme-wipe .7s var(--eas
   line-height: 1;
   text-decoration: none;
   white-space: nowrap;
-  transition: background-color .25s, color .25s;
+  transition: background-color .3s, color .3s, padding .45s var(--ease-out);
 }
 .nav-link svg { flex: none; width: 20px; height: 20px; }
 .nav-label {
   max-width: 0;
   opacity: 0;
   overflow: hidden;
+  transition: max-width .45s var(--ease-out), margin-left .45s var(--ease-out), opacity .3s;
 }
 .nav-link:hover { background: color-mix(in srgb, var(--ink) 10%, transparent); }
 .nav-link[aria-current]:hover { background: var(--ink); }
@@ -372,14 +373,10 @@ html.theme-wipe::view-transition-new(root) { animation: theme-wipe .7s var(--eas
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 14px 32px;
   padding: 0 var(--gutter) clamp(20px, 3.5vh, 40px);
 }
-.home-line { max-width: 30ch; font-weight: 600; font-size: clamp(19px, 2vw, 27px); line-height: 1.18; letter-spacing: -.02em; }
-.home-line span { color: var(--muted); }
-.home-hint { display: inline-flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; }
-.home-hint svg { width: 34px; height: 14px; stroke-width: 1.5; }
 .home-all { display: inline-flex; align-items: center; gap: 8px; }
 
 /* ---------- buttons, chips, small parts ---------- */
@@ -423,9 +420,12 @@ html.theme-wipe::view-transition-new(root) { animation: theme-wipe .7s var(--eas
 .arrow-link:hover { border-color: var(--ink); }
 .arrow-link:hover svg { transform: translate(2px, -2px); }
 
-/* things that rise in as they scroll into view (only once the script is running) */
-.js .rise { opacity: 0; transform: translateY(26px); transition: opacity .8s var(--ease-out), transform .9s var(--ease-out); transition-delay: calc(var(--i, 0) * 70ms); }
-.js .rise.in { opacity: 1; transform: none; }
+/* Things below the first screen come up as they scroll into view. It is tied to the scroll
+   position, so whatever is already on screen when a page opens is simply there: no second entrance. */
+@supports (animation-timeline: view()) {
+  .js .rise { animation: rise-up linear both; animation-timeline: view(); animation-range: entry 0% entry 85%; }
+  @keyframes rise-up { from { opacity: 0; transform: translateY(26px); } }
+}
 
 /* ---------- page furniture ---------- */
 
@@ -633,16 +633,14 @@ a.work-item:hover .work-go, a.work-item:focus-visible .work-go { transform: none
   .record .at { grid-column: 2; text-align: left; }
   .split, .lab, .field-row, .footer-inner { grid-template-columns: 1fr; }
   .steps, .quad { grid-template-columns: 1fr; }
-  .home-foot { flex-direction: column; align-items: flex-start; }
-  .home-hint.is-drag { display: none; }
   .page { padding-top: 124px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
-  .js .rise { opacity: 1; transform: none; }
-  ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+  .js .rise { animation: none; }
+  html.is-leaving main, html.is-leaving .footer { opacity: 1; transform: none; }
 }
 
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }

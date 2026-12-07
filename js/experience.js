@@ -13,7 +13,8 @@
  * Motion: a drag moves pos directly; on release it coasts (inertia) and then snaps to the
  * nearest role. Each frame the lamp is told how far the cards just moved, so it swings.
  *
- * On load four agent cursors build the first screen (see build() at the end, js/agents.js).
+ * There is no entrance of its own: the first screen is in its final state as soon as this file
+ * runs (the page-to-page slide on <main> in site.css is the only entrance).
  *
  * Without this file the page is a plain list of the roles (see experience.css).
  */
@@ -45,6 +46,7 @@
   var FILTER_REACH = 2.6;
 
   var k = 1;                  // card scale against the original 220 x 300
+  var lift = 1;               // the helix's height against the original (measure)
   var cardW = 0, cardH = 0, step = 0, tickGap = 180;
   var pos = count - 1;        // starts on the newest role
   var vel = 0;                // cards per second
@@ -130,20 +132,83 @@
 
   /* ---------- size ---------- */
 
+  /**
+   * Where card i sits at distance `distance` from the middle, for a card scale of 1 (paint
+   * multiplies the lengths by k). `lift` scales the helix up and down: 1 is the original.
+   */
+  function place(distance, i, lift) {
+    var ad = Math.abs(distance);
+    var phase = distance * Math.PI * 0.48;
+    var wave = Math.sin(phase);
+    var depthWave = Math.cos(phase);
+    var strand = i % 2 === 0 ? 1 : -1;
+    var active = easeOutCubic(clamp(1 - ad, 0, 1));
+    return {
+      ad: ad,
+      wave: wave,
+      depthWave: depthWave,
+      active: active,
+      y: (wave * CURVE_HEIGHT * strand + strand * HELIX * Math.cos(phase * 0.5) * 0.5) * lift,
+      z: depthWave * CURVE_DEPTH,
+      rx: wave * TILT * 0.35,
+      ry: depthWave * ROTATION * strand,
+      rz: wave * TILT * strand,
+      scale: (INACTIVE_SCALE + (1 - INACTIVE_SCALE) * active) * (0.88 + clamp((depthWave + 1) / 2, 0, 1) * 0.12),
+      fade: clamp((FADE_TO - ad) / (FADE_TO - FADE_FROM), 0, 1)
+    };
+  }
+
+  /**
+   * How far above or below the middle of the stage any visible card reaches, at k = 1 and the
+   * given lift: at rest on a role, or (moving) anywhere in the turn from one role to the next. The stage has a perspective but
+   * the cards are not its children, so they are drawn flat: a card's height on screen is its
+   * corners turned and scaled, with no foreshortening.
+   */
+  function reach(lift, moving) {
+    var R = Math.PI / 180, most = 0;
+    for (var parity = 0; parity < 2; parity++) {
+      for (var p = 0; p <= (moving ? 1.0001 : 0); p += 0.1) {
+        for (var n = -3; n <= 4; n++) {
+          var c = place(n - p, n + parity, lift);
+          if (c.fade < 0.05) continue;
+          var hover = c.ad < 0.5 ? 1.015 : 1;          // the middle card lifts a little on hover
+          var hw = BASE_W / 2 * c.scale * hover, hh = BASE_H / 2 * c.scale * hover;
+          var cz = Math.cos(c.rz * R), sz = Math.sin(c.rz * R);
+          var cy = Math.cos(c.ry * R), sy = Math.sin(c.ry * R);
+          var cx = Math.cos(c.rx * R), sx = Math.sin(c.rx * R);
+          for (var q = 0; q < 4; q++) {
+            var px = q & 1 ? hw : -hw, py = q & 2 ? hh : -hh;
+            var x1 = px * cz - py * sz, y1 = px * sz + py * cz;    // rotateZ
+            var z2 = -x1 * sy;                                    // rotateY (x no longer needed)
+            var y3 = y1 * cx - z2 * sx;                           // rotateX
+            most = Math.max(most, Math.abs(c.y + y3) + (hover > 1 ? 5 : 0));
+          }
+        }
+      }
+    }
+    return most;
+  }
+
   function measure() {
     var W = root.clientWidth;
     var H = stage.clientHeight || window.innerHeight * 0.6;
-    // The middle card is drawn nearer than the rest (curve depth), so it shows about 18% larger,
-    // and the helix lifts or drops it by up to a sixth of its height. 465 leaves room for both.
-    k = Math.min(H / 465, (W * (W < 640 ? 0.64 : 0.34)) / BASE_W, 1.75);
-    k = Math.max(k, 0.5);
+    // As wide as the screen allows (a third of a wide screen, most of a phone). The helix
+    // flattens, down to 15% of its height, so the cards can fill the stage top to bottom: at
+    // rest they stay inside it, and while turning they may pass up to 16px past its edges.
+    var wide = clamp(0.34 + (1000 - W) * 0.0011, 0.34, 0.8);
+    var want = Math.min((W * wide) / BASE_W, 2.6);
+    var room = H / 2 - 4;
+    function fit(l) { return Math.min(room / reach(l, false), (room + 16) / reach(l, true)); }
+    lift = 1;
+    while (lift > 0.15 && fit(lift) < want) lift = Math.round((lift - 0.05) * 100) / 100;
+    k = Math.max(0.5, Math.min(want, fit(lift)));
     cardW = Math.round(BASE_W * k);
     cardH = Math.round(BASE_H * k);
     step = (cardW + GAP * k) * 0.72;
     stage.style.perspective = Math.round(PERSPECTIVE * k) + 'px';
     carousel.style.setProperty('--xp-w', cardW + 'px');
     carousel.style.setProperty('--xp-h', cardH + 'px');
-    tickGap = Math.round(clamp(W * 0.13, 98, 190));
+    tickGap = Math.round(clamp(W * 0.15, 112, 250));
     time.style.setProperty('--xp-gap', tickGap + 'px');
   }
 
@@ -153,31 +218,20 @@
     for (var i = 0; i < count; i++) {
       var d = data[i];
       var distance = fold(i - pos);
-      var ad = Math.abs(distance);
-      var fade = clamp((FADE_TO - ad) / (FADE_TO - FADE_FROM), 0, 1);
+      var c = place(distance, i, lift);
+      var ad = c.ad, active = c.active, fade = c.fade;
       var show = fade > 0.001;
       if (show !== d.shown) { d.slide.style.visibility = show ? '' : 'hidden'; d.shown = show; }
       d.tickItem.style.transform = 'translateX(' + (distance * tickGap).toFixed(2) + 'px)';
       if (!show) continue;
 
-      var phase = distance * Math.PI * 0.48;
-      var wave = Math.sin(phase);
-      var depthWave = Math.cos(phase);
-      var strand = i % 2 === 0 ? 1 : -1;
-      var x = distance * step;
-      var y = wave * CURVE_HEIGHT * k * strand + strand * HELIX * k * Math.cos(phase * 0.5) * 0.5;
-      var z = depthWave * CURVE_DEPTH * k;
-      var active = easeOutCubic(clamp(1 - ad, 0, 1));
-      var scale = INACTIVE_SCALE + (1 - INACTIVE_SCALE) * active;
       var opacity = (INACTIVE_OPACITY + (1 - INACTIVE_OPACITY) * active) * fade;
-      var depthScale = 0.88 + clamp((z + CURVE_DEPTH * k) / (CURVE_DEPTH * k * 2), 0, 1) * 0.12;
-
       d.slide.style.transform =
-        'translate(-50%,-50%) translate3d(' + x.toFixed(2) + 'px,' + y.toFixed(2) + 'px,' + z.toFixed(2) + 'px) ' +
-        'rotateX(' + (wave * TILT * 0.35).toFixed(3) + 'deg) rotateY(' + (depthWave * ROTATION * strand).toFixed(3) + 'deg) ' +
-        'rotateZ(' + (wave * TILT * strand).toFixed(3) + 'deg) scale(' + (scale * depthScale).toFixed(4) + ')';
+        'translate(-50%,-50%) translate3d(' + (distance * step).toFixed(2) + 'px,' + (c.y * k).toFixed(2) + 'px,' + (c.z * k).toFixed(2) + 'px) ' +
+        'rotateX(' + c.rx.toFixed(3) + 'deg) rotateY(' + c.ry.toFixed(3) + 'deg) ' +
+        'rotateZ(' + c.rz.toFixed(3) + 'deg) scale(' + c.scale.toFixed(4) + ')';
       d.slide.style.opacity = opacity.toFixed(3);
-      d.slide.style.zIndex = Math.round(100 - ad * 10 + depthWave * 4);
+      d.slide.style.zIndex = Math.round(100 - ad * 10 + c.depthWave * 4);
 
       // Far cards go soft, with a red and blue fringe. Rounded so the filter string changes
       // only a few times on the way, not every frame.
@@ -537,238 +591,41 @@
   window.addEventListener('hashchange', function () {
     var i = indexFromHash();
     if (i < 0 || opened) return;
-    if (show && show.playing) show.finish();
     window.scrollTo(0, 0);
     goTo(i);
   });
 
   /* ---------- start ---------- */
 
-  var show = null;            // the agent-cursor build, while it runs
-  var caret = null;           // its caret inside the middle card (removed when it ends)
-
   var resizeTimer = 0;
   window.addEventListener('resize', function () {
-    if (show && show.playing) show.finish();     // the build measured the old size
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(function () { measure(); lastPainted = null; paint(); }, 80);
   });
 
   var hashed = indexFromHash();
   var start = hashed >= 0 ? hashed : count - 1;
-  first.classList.add('is-live');
-  measure();
   if (hashed >= 0) {
     // The browser's own jump to the #role comes later, once the page has loaded: undo it too.
     window.scrollTo(0, 0);
     window.addEventListener('load', function () { if (window.scrollY < window.innerHeight) window.scrollTo(0, 0); });
   }
 
-  /** Straight to the starting role, with no lamp kick for the jump. */
-  function rest() {
-    if (raf) { cancelAnimationFrame(raf); raf = 0; }
-    target = null;
-    vel = 0;
-    pos = start;
-    lastPainted = null;
-    paint();
-  }
-
-  if (calm || !window.Agents) {
-    rest();
-    // Under reduced motion site.css gives every property a .01ms transition, so the first
-    // measure can still read the page's pre-script padding. Measure again once it has gone.
-    requestAnimationFrame(function () { requestAnimationFrame(function () { measure(); lastPainted = null; paint(); }); });
-  } else {
-    // Hidden (css: .xp-pre) until the build draws its first frame, in the same task.
-    first.classList.add('xp-pre');
-    rest();
-    show = window.Agents.show({
-      ignoreHash: true,           // a #role link is the carousel itself, in the first screen
-      plan: build,
-      onFinish: function () {
-        first.classList.remove('xp-pre');
-        if (caret && caret.parentNode) caret.parentNode.removeChild(caret);
-        caret = null;
-        show = null;
-        rest();
-      }
+  // Straight to the final state, in this task: no transition may run on the first frame
+  // (css: .xp-still), and the lamp gets no kick for the jump to the starting role.
+  first.classList.add('is-live', 'xp-still');
+  measure();
+  pos = start;
+  lastPainted = null;
+  paint();
+  requestAnimationFrame(function () {
+    requestAnimationFrame(function () {
+      first.classList.remove('xp-still');
+      // Under reduced motion site.css gives every property a .01ms transition, so the first
+      // measure can still have read the pre-script padding. Measure again now it has gone.
+      var w = cardW, h = cardH;
+      measure();
+      if (cardW !== w || cardH !== h) { lastPainted = null; paint(); }
     });
-  }
-
-  /* ---------- the build ----------
-   * Four cursors put the first screen together on load (js/agents.js runs the clock, the
-   * cursors and the skip). Layout draws the date line left to right, then grabs a card on the
-   * right and throws the helix in; the card rides the cursor and the helix glides on to the
-   * starting role. Pricing pops the dates in and types the current one, Copy writes the middle
-   * card's title (its caret sits inside the card, so it turns with it) and Polish sets the open
-   * badge down. Any pointer, key, wheel or touch skips straight to the finished screen.
-   */
-  function build(s) {
-    var E = window.Agents.ease;
-    var vw = s.vw;
-    var sd = data[start];
-
-    // Measured first, in the finished state: the starting role in the middle.
-    var sr = stage.getBoundingClientRect();
-    var cx = sr.left + sr.width / 2, cy = sr.top + sr.height / 2;
-    var tb = s.box(time);
-    var dateEl = sd.tick.firstChild;
-    var db = s.box(dateEl), dg = s.glyphs(dateEl);
-    var badge = sd.card.querySelector('.xp-open-badge');
-    var bb = s.box(badge);
-    var nameEl = sd.text.querySelector('.xp-name');
-
-    // The title is typed in the card's own (turned) plane: letters measured with the card
-    // flat, the caret a node inside the card, and its spot on screen read back once turned.
-    var keep = sd.slide.style.transform;
-    sd.slide.style.transform = 'translate(-50%,-50%)';
-    var ng = window.Agents.tighten(s.glyphs(nameEl), nameEl);
-    sd.slide.style.transform = keep;
-    caret = document.createElement('span');
-    caret.className = 'xp-caret';
-    caret.setAttribute('aria-hidden', 'true');
-    sd.text.appendChild(caret);
-    function caretAt(st) {
-      caret.style.transform = 'translate(' + (nameEl.offsetLeft + st.x + 1).toFixed(1) + 'px,' + (nameEl.offsetTop + st.top).toFixed(1) + 'px)';
-      caret.style.height = (st.bottom - st.top).toFixed(1) + 'px';
-    }
-    var nameStart = { x: 0, y: 0 };
-    if (ng.steps.length) {
-      caretAt(ng.steps[0]);
-      var cr = caret.getBoundingClientRect();
-      nameStart = { x: cr.left, y: cr.top + cr.height / 2 };
-    }
-    caret.style.opacity = '0';
-
-    // Layout grabs the card before the starting one, right of the middle, drags the helix
-    // left and lets go; it glides on and settles on the starting role.
-    var P = Math.round(PERSPECTIVE * k);
-    var D = Math.min(1.6, (vw * .4) / step);            // cards dragged
-    var grabOffset = Math.min(1.4, (vw * .3) / step);   // where the grabbed card starts
-    var gi = start - 1;
-    var pos0 = gi - grabOffset;
-    var R = start - pos0 - D;                           // cards still to glide after the throw
-    var L0 = 260, L1 = 1060;                            // the date line is drawn
-    var T0 = 1380, T1 = 1980;                           // the drag
-    var tau = 300 * R / D;                              // the glide leaves at the speed of the drag
-    function posAt(t) {
-      if (t <= T0) return pos0;
-      if (t <= T1) { var p = (t - T0) / (T1 - T0); return pos0 + D * p * p; }
-      return start - R * Math.exp(-(t - T1) / tau);
-    }
-    /** The middle of card i on screen when the helix is at p (the same maths as paint). */
-    function cardAt(i, p) {
-      var distance = fold(i - p);
-      var phase = distance * Math.PI * 0.48;
-      var strand = i % 2 === 0 ? 1 : -1;
-      var y = Math.sin(phase) * CURVE_HEIGHT * k * strand + strand * HELIX * k * Math.cos(phase * 0.5) * 0.5;
-      var z = Math.cos(phase) * CURVE_DEPTH * k;
-      var f = P / (P - z);
-      return { x: cx + distance * step * f, y: cy + (y + cardH * .12) * f };
-    }
-    function onCard(t) { return cardAt(gi, posAt(t)); }
-    function shift(t) { return fold(start - posAt(t)) * tickGap; }
-
-    // Now to the first frame: the helix off to the left of where it lands.
-    pos = pos0;
-    lastPainted = null;
-    paint();
-    var dots = data.map(function (d) { return s.box(d.tick.lastChild); });
-    first.classList.remove('xp-pre');
-
-    var layout = s.agent('Layout');
-    var copy = s.agent('Copy');
-    var pricing = s.agent('Pricing');
-    var polish = s.agent('Polish');
-
-    // The date line, drawn left to right under Layout's cursor.
-    var lineY = dots[start].y + dots[start].h / 2;
-    var lx0 = tb.x + tb.w * .1, lx1 = tb.x + tb.w * .92;
-    s.touch(time);
-    s.touch(stage);
-    s.track(function (t) {
-      var at = t < L0 ? lx0 : t >= L1 ? tb.x + tb.w : s.where(layout, t).x;
-      time.style.clipPath = t >= L1 ? 'none' : 'inset(0 ' + Math.max(0, tb.x + tb.w - at).toFixed(1) + 'px 0 0)';
-      var p = E.prog(t, T0 - 420, 420);
-      stage.style.opacity = p >= 1 ? '' : E.out(p).toFixed(3);
-      var to = posAt(t);
-      if (to !== pos) { pos = to; paint(); }
-    });
-    layout.at(0, s.offL, lineY + 70);
-    layout.at(L0, lx0, lineY);
-    layout.down(L0, L1);
-    layout.at(L1, lx1, lineY, { drag: true });
-    var g0 = onCard(T0);
-    layout.at(T0 - 60, g0.x, g0.y, { bend: .1 });
-    layout.down(T0, T1);
-    layout.path(T0, T1, onCard);
-    var rel = onCard(T1);
-    layout.at(T1 + 280, rel.x - 46, rel.y + 34, { out: true });
-    layout.hold(T1 + 420);
-    layout.leave(T1 + 460, T1 + 1060, s.offL);
-
-    // Pricing pops the dates in, left to right, hopping over the ones in view...
-    var P0 = L0 + 620, hop = 430 / count;
-    var order = data.map(function (d, i) { return i; }).sort(function (a, b) { return dots[a].x - dots[b].x; });
-    var inView = order.filter(function (i) { return dots[i].x > tb.x + tb.w * .12 && dots[i].x + dots[i].w < tb.x + tb.w * .88; });
-    pricing.at(0, s.offR, lineY + 90);
-    order.forEach(function (i, n) {
-      var tp = P0 + n * hop;
-      s.pop(data[i].tick, tp, 380);
-      if (inView.indexOf(i) >= 0) pricing.at(tp - 20, dots[i].x + dots[i].w / 2 + 2, dots[i].y + dots[i].h + 4, { bend: .05 });
-    });
-    // ...then types the current one, riding along as the date line slides under it.
-    var D0 = T1 + 140;
-    var dn = Math.max(dg.steps.length - 1, 1);
-    var D1 = D0 + Math.min(Math.max(dn * 40, 220), 420);
-    var ds = s.textStart(db, dg);
-    pricing.at(D0 - 300, ds.x + shift(D0 - 300) - 4, ds.y + 8);
-    pricing.down(D0 - 70, D0);
-    pricing.path(D0 - 70, D1, function (t) {
-      var st = dg.steps[Math.round(E.prog(t, D0, D1 - D0) * dn)] || dg.steps[0] || { x: 0, top: 0, bottom: db.h };
-      return { x: db.x + st.x + shift(t) - 2, y: db.y + st.bottom + 2 };
-    });
-    s.type(dateEl, pricing, { box: db, glyphs: dg, t0: D0, t1: D1, shift: shift, tail: 360, move: false });
-    pricing.hold(D1 + 200);
-    pricing.leave(D1 + 260, D1 + 860, s.offR);
-
-    // Copy writes the title once the helix has all but settled.
-    var nn = ng.steps.length - 1;
-    var C0 = T1 + Math.min(Math.max(tau * Math.log(R / .012), 420), 760);
-    var C1 = C0 + Math.min(Math.max(nn * 26, 260), 520);
-    if (nn >= 1) {
-      s.touch(nameEl);
-      copy.at(Math.max(0, C0 - 760), s.offL, nameStart.y + 40);
-      copy.at(C0 - 70, nameStart.x - 4, nameStart.y + 6);
-      copy.down(C0 - 70, C0);
-      var W = ng.w + 30;
-      s.track(function (t) {
-        var p = E.prog(t, C0, C1 - C0);
-        var st = ng.steps[Math.round(p * nn)];
-        nameEl.style.clipPath = t < C0 ? 'inset(0 100% 100% 0)' : p >= 1 ? 'none' :
-          'polygon(-30px -60px,' + W + 'px -60px,' + W + 'px ' + st.top + 'px,' + st.x + 'px ' + st.top + 'px,' +
-          st.x + 'px ' + (st.bottom + 3) + 'px,-30px ' + (st.bottom + 3) + 'px)';
-        var lit = t <= C1 || Math.floor((t - C1) / 240) % 2 === 1;
-        var on = t >= C0 - 80 && t < C1 + 420 && lit;
-        if (on) caretAt(st);
-        caret.style.opacity = on ? '1' : '0';
-      });
-      s.until(C1 + 420);
-      copy.hold(C1 + 140);
-      copy.leave(C1 + 220, C1 + 820, s.offL);
-    } else {
-      copy.at(0, s.offL, cy).leave(0, 10, s.offL);
-    }
-
-    // Polish sets the open badge down on the middle card.
-    var B0 = Math.max(C1 - 300, T1 + 600);
-    var bx = bb.x + bb.w / 2, by = bb.y + bb.h / 2;
-    polish.at(Math.max(0, B0 - 700), s.offR, by - 50);
-    polish.at(B0 - 40, bx + 6, by + 8);
-    polish.down(B0 - 40, B0 + 120);
-    s.pop(badge, B0, 420);
-    polish.hold(B0 + 500);
-    polish.leave(B0 + 540, B0 + 1100, s.offR);
-  }
+  });
 })();

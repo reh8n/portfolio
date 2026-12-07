@@ -3,8 +3,9 @@
  * and the nav moved to the bottom of the screen. Everything is prefixed xp- so nothing collides
  * with site.css or utility class names.
  *
- * Without JavaScript the roles are a plain list. With it, the first screen waits hidden until
- * the script marks it .is-live; if the script never arrives it shows itself after 3 seconds.
+ * Without JavaScript the roles are a plain list. With it, the first screen waits invisible until
+ * the script marks it .is-live (so the plain list never flashes up and jumps); if the script
+ * never arrives it shows itself after 3 seconds. There is no entrance animation on this screen.
  */
 
 /* ---------- the nav sits at the bottom on this page ---------- */
@@ -69,7 +70,7 @@ body.page-experience .nav-link::after { top: auto; bottom: calc(100% + 13px); tr
 .xp-time {
   position: relative;
   flex: none;
-  height: 74px;
+  height: 84px;
   margin: 0 var(--xp-side);
   overflow: hidden;
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 20%, #000 80%, transparent);
@@ -79,7 +80,7 @@ body.page-experience .nav-link::after { top: auto; bottom: calc(100% + 13px); tr
 .xp-time-list li { position: absolute; left: 50%; top: 0; width: var(--xp-gap, 180px); margin-left: calc(var(--xp-gap, 180px) / -2); height: 100%; }
 /* The line runs from each date to the next. The newest has none: that break is where the ring
    wraps round to the oldest. */
-.xp-time-list li::after { content: ""; position: absolute; z-index: -1; left: 50%; top: 47px; width: 100%; height: 2px; background: var(--line); pointer-events: none; }
+.xp-time-list li::after { content: ""; position: absolute; z-index: -1; left: 50%; top: 64px; width: 100%; height: 2px; background: var(--line); pointer-events: none; }
 .xp-time-list li:last-child::after { content: none; }
 .xp-time-list li.is-past::after { background: color-mix(in srgb, var(--ink) 55%, var(--line)); }
 .xp-tick {
@@ -97,10 +98,10 @@ body.page-experience .nav-link::after { top: auto; bottom: calc(100% + 13px); tr
 .xp-tick-date {
   position: absolute;
   left: 50%;
-  top: 10px;
-  padding: 5px 11px;
+  top: 13px;
+  padding: 7px 15px;
   border-radius: 999px;
-  font-size: 13px;
+  font-size: 18px;
   font-weight: 600;
   line-height: 1;
   letter-spacing: .04em;
@@ -111,18 +112,18 @@ body.page-experience .nav-link::after { top: auto; bottom: calc(100% + 13px); tr
 .xp-tick-dot {
   position: absolute;
   left: 50%;
-  top: 48px;
-  width: 9px;
-  height: 9px;
-  margin: -4.5px 0 0 -4.5px;
+  top: 65px;
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
   border-radius: 50%;
   background: var(--bg);
-  box-shadow: inset 0 0 0 2px var(--faint);
+  box-shadow: inset 0 0 0 2.5px var(--faint);
   transition: transform .35s var(--spring), background-color .25s, box-shadow .25s;
 }
 .xp-tick:hover .xp-tick-date { color: var(--ink); }
 .xp-tick[aria-current] .xp-tick-date { background: var(--ink); color: var(--on-ink); }
-.xp-tick[aria-current] .xp-tick-dot { background: var(--ink); box-shadow: 0 0 0 4px var(--bg); transform: scale(1.45); }
+.xp-tick[aria-current] .xp-tick-dot { background: var(--ink); box-shadow: 0 0 0 5px var(--bg); transform: scale(1.45); }
 .xp-tick:focus-visible { outline: none; }
 .xp-tick:focus-visible .xp-tick-date { outline: 2.5px solid var(--accent); outline-offset: 2px; }
 
@@ -212,15 +213,8 @@ body.page-experience .nav-link::after { top: auto; bottom: calc(100% + 13px); tr
 .xp-slide.is-current .xp-open-badge { opacity: 1; transform: none; }
 .xp-stage.is-dragging .xp-open-badge { opacity: 0; }
 
-/* ---------- the build (js/experience.js, build()) ----------
- * The agent cursors build the first screen on load. Until the first frame the date line and the
- * cards wait hidden (.xp-pre); if the build never starts they show themselves after 2.6s.
- */
-.xp-first.xp-pre .xp-time, .xp-first.xp-pre .xp-stage { opacity: 0; animation: xp-pre-failsafe 1ms 2.6s forwards; }
-@keyframes xp-pre-failsafe { to { opacity: 1; } }
-/* Copy's caret while it types the middle card's title: inside the card, so it turns with it. */
-.xp-caret { position: absolute; z-index: 2; left: 0; top: 0; width: 2.5px; border-radius: 2px; background: #f2603a; pointer-events: none; }
-/* ---------- end build ---------- */
+/* The first frame the script draws is the final one: nothing on it transitions in. */
+.xp-first.xp-still *, .xp-first.xp-still *::before, .xp-first.xp-still *::after { transition: none !important; }
 
 /* ---------- the open role ---------- */
 
@@ -315,10 +309,10 @@ body.page-experience .nav-link::after { top: auto; bottom: calc(100% + 13px); tr
 
 @media (max-width: 859px) {
   .xp-first.is-live { --xp-side: calc(clamp(14px, 4vw, 34px) + 52px); }
-  .xp-time { height: 68px; }
-  .xp-time-list li::after { top: 43px; }
-  .xp-tick-dot { top: 44px; }
-  .xp-tick-date { top: 8px; font-size: 12px; padding: 5px 9px; }
+  .xp-time { height: 72px; }
+  .xp-time-list li::after { top: 55px; }
+  .xp-tick-dot { top: 56px; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; }
+  .xp-tick-date { top: 10px; font-size: 15.5px; padding: 6px 12px; }
 }
 @media (max-width: 599px) {
   /* Too narrow to share the top row with the lamp: the date line runs full width just under it. */
@@ -326,5 +320,5 @@ body.page-experience .nav-link::after { top: auto; bottom: calc(100% + 13px); tr
   .xp-time { margin-top: 50px; }
 }
 @media (max-width: 359px) {
-  .xp-tick-date { font-size: 11px; letter-spacing: .02em; }
+  .xp-tick-date { font-size: 13.5px; letter-spacing: .02em; }
 }

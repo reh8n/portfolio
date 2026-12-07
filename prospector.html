@@ -21,14 +21,24 @@
 <link rel="preload" href="fonts/prompt-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/prompt-500.woff2" as="font" type="font/woff2" crossorigin>
 <script>
-/* Runs before first paint: the saved theme, and the home intro (every load, unless reduced motion is on). */
+/* Runs before first paint: the saved theme, which way this page comes in, and the home intro. */
 (function () {
-  var d = document.documentElement, t = null;
+  var d = document.documentElement, t = null, from = null, here = 'projects';
   try { t = localStorage.getItem('theme'); } catch (e) {}
   if (t === 'dark' || t === 'light') d.setAttribute('data-theme', t);
   d.classList.add('js');
   var calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if ('projects' === 'home') d.classList.add(calm ? 'intro-skip' : 'intro-pending');
+  // js/site.js leaves the name of the page a link was clicked on. The new page slides in from the
+  // side that page sits on in the nav, so the site reads as one strip.
+  try { from = sessionStorage.getItem('pg-from'); sessionStorage.removeItem('pg-from'); } catch (e) {}
+  if (from && !calm) {
+    var order = ['home', 'projects', 'services', 'me', 'experience', 'lab', 'contact'];
+    var a = order.indexOf(from), b = order.indexOf(here);
+    d.setAttribute('data-enter', a >= 0 && b >= 0 && b < a ? 'prev' : 'next');
+    d.setAttribute('data-from', from);
+  }
+  // The home intro plays on a fresh visit only; coming from another page it would be a second entrance.
+  if (here === 'home' && !from) d.classList.add(calm ? 'intro-skip' : 'intro-pending');
   // If a script never arrives, show the page anyway instead of leaving it hidden.
   setTimeout(function () {
     if (!window.__site) d.classList.remove('js');
@@ -37,7 +47,6 @@
 })();
 </script>
 <link rel="stylesheet" href="css/site.css">
-<link rel="stylesheet" href="css/agents.css">
 <link rel="stylesheet" href="css/case.css">
 </head>
 <body class="page-projects">
@@ -59,6 +68,31 @@
     </ul>
   </nav>
 </header>
+<script>
+/* Hand-over from the last page: the nav's dark pill starts on the page you came from and moves to
+   this one, and the nav itself glides when the two pages keep it at different ends of the screen. */
+(function () {
+  var d = document.documentElement, from = d.getAttribute('data-from');
+  if (!from) return;
+  var cur = document.querySelector('.nav [aria-current]');
+  var was = document.querySelector('.nav [data-page="' + from + '"]');
+  if (cur && was && cur !== was) {
+    cur.removeAttribute('aria-current');
+    was.setAttribute('aria-current', 'page');
+    var back = function () { was.removeAttribute('aria-current'); cur.setAttribute('aria-current', 'page'); };
+    requestAnimationFrame(function () { requestAnimationFrame(back); });
+    setTimeout(back, 300);   // a hidden tab gets no frames
+  }
+  var here = 'projects', wrap = document.querySelector('.nav-wrap');
+  if (wrap && wrap.animate && (here === 'experience') !== (from === 'experience')) {
+    var box = wrap.getBoundingClientRect();
+    var top = parseFloat(getComputedStyle(d).getPropertyValue('--nav-top')) || 18;
+    var before = here === 'experience' ? top : window.innerHeight - top - box.height;
+    wrap.animate([{ transform: 'translateY(' + (before - box.top).toFixed(1) + 'px)' }, { transform: 'none' }],
+      { duration: 620, easing: 'cubic-bezier(.3,.7,.2,1)' });
+  }
+})();
+</script>
 
 <div class="lamp">
   <span class="lamp-cord" aria-hidden="true"></span>
@@ -72,21 +106,21 @@
   <section class="section-hero">
     <div class="hero-bg-gradient"></div>
     <div class="wrap">
-      <a class="back" href="projects.html" data-agent="place" data-agent-by="Polish"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>All projects</a>
-      <p class="eyebrow" data-agent="type" data-agent-by="Pricing">Open source · MIT</p>
-      <h1 data-agent="type">Prospector</h1>
-      <p class="tagline" data-agent="copy" data-agent-by="Copy">Finds local businesses with no website, or one I can prove is broken.</p>
-      <ul class="tags" data-agent="pops">
+      <a class="back" href="projects.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>All projects</a>
+      <p class="eyebrow">Open source · MIT</p>
+      <h1>Prospector</h1>
+      <p class="tagline">Finds local businesses with no website, or one I can prove is broken.</p>
+      <ul class="tags">
         <li>Python</li><li>SQLite</li><li>Playwright</li><li>Google Places API</li>
         <li>libphonenumber</li><li>OpenAI and Anthropic APIs</li><li>Go</li><li>HTML, CSS, JS</li>
       </ul>
-      <a class="btn" data-agent="place" data-agent-click href="https://github.com/reh8n/prospector" target="_blank" rel="noopener noreferrer">
+      <a class="btn" href="https://github.com/reh8n/prospector" target="_blank" rel="noopener noreferrer">
         View on GitHub
         <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 9 9 3M4.2 3H9v4.8"/></svg>
       </a>
 
       <figure class="hero-figure">
-        <div class="frame" data-agent="panel">
+        <div class="frame">
           <img src="img/prospector/hero.webp" width="1600" height="1000" alt="Prospector, an open source tool that finds local businesses with a missing or broken website" fetchpriority="high" decoding="async">
         </div>
       </figure>
@@ -237,6 +271,6 @@
 </footer>
 
 <script src="js/site.js" defer></script>
-<script src="js/agents.js" defer></script>
+
 </body>
 </html>
