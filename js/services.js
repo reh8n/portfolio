@@ -25,10 +25,22 @@
 
   var rows = [].slice.call(main.querySelectorAll('.sv-row'));
   main.classList.add('sv-toggles');     // without this class (no script) every card stays open
+  function reduced() { return window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; }
   function setOpen(button, open) { button.setAttribute('aria-expanded', open ? 'true' : 'false'); }
   rows.forEach(function (button) {
     button.addEventListener('click', function () {
-      setOpen(button, button.getAttribute('aria-expanded') !== 'true');
+      var open = button.getAttribute('aria-expanded') !== 'true';
+      setOpen(button, open);
+      // The two panels fill the first screen exactly, so an opened card grows the page
+      // downwards. Once it has opened, bring its foot into view if it went past the screen.
+      if (open) {
+        var item = button.closest('.sv-item');
+        setTimeout(function () {
+          var r = item.getBoundingClientRect();
+          var over = r.bottom + 16 - window.innerHeight;
+          if (over > 0) window.scrollBy({ top: Math.min(over, r.top - 90), behavior: reduced() ? 'auto' : 'smooth' });
+        }, 520);
+      }
     });
   });
   // services.html#ai and friends open that card.

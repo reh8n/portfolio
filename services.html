@@ -71,7 +71,7 @@
 </header>
 <script>
 /* Hand-over from the last page: the nav's dark pill starts on the page you came from and moves to
-   this one, and the nav itself glides when the two pages keep it at different ends of the screen. */
+   this one, and the nav drops in when the two pages keep it at different ends of the screen. */
 (function () {
   var d = document.documentElement, from = d.getAttribute('data-from');
   if (!from) return;
@@ -84,13 +84,13 @@
     requestAnimationFrame(function () { requestAnimationFrame(back); });
     setTimeout(back, 300);   // a hidden tab gets no frames
   }
+  // Experience keeps the nav at the bottom. Leaving it, the nav dropped off the bottom of the last
+  // page and now drops in from above; going to it, the nav lifted off the top and now rises from below.
   var here = 'services', wrap = document.querySelector('.nav-wrap');
   if (wrap && wrap.animate && (here === 'experience') !== (from === 'experience')) {
-    var box = wrap.getBoundingClientRect();
-    var top = parseFloat(getComputedStyle(d).getPropertyValue('--nav-top')) || 18;
-    var before = here === 'experience' ? top : window.innerHeight - top - box.height;
-    wrap.animate([{ transform: 'translateY(' + (before - box.top).toFixed(1) + 'px)' }, { transform: 'none' }],
-      { duration: 620, easing: 'cubic-bezier(.3,.7,.2,1)' });
+    var away = here === 'experience' ? 160 : -160;
+    wrap.animate([{ transform: 'translateY(' + away + 'px)' }, { transform: 'none' }],
+      { duration: 560, easing: 'cubic-bezier(.2,.9,.25,1.12)', fill: 'backwards' });
   }
 })();
 </script>
@@ -221,16 +221,95 @@
     </section>
   </div>
 
-  <section class="sv-how">
-    <div class="section-head rise">
-      <h2>How it goes</h2>
+  <a class="sv-hint" href="#how">How it works <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></a>
+
+  <section class="sv-how" id="how" aria-labelledby="sv-how-title">
+    <div class="sv-how-head rise">
+      <h2 id="sv-how-title">How it works</h2>
       <p>The same four steps, whatever the size.</p>
     </div>
-    <ol class="steps">
-      <li class="step rise"><h3>Talk</h3><p>You tell me what you need and what is in the way. I ask questions until I could explain it back to you.</p></li>
-      <li class="step rise" style="--i:1"><h3>Scope</h3><p>I write down what gets built, what does not, and what done looks like. You agree to it before any work starts.</p></li>
-      <li class="step rise" style="--i:2"><h3>Build</h3><p>You see it running early and often, on a real link, so nothing is a surprise at the end.</p></li>
-      <li class="step rise" style="--i:3"><h3>Hand over</h3><p>The code, the accounts and the instructions are yours. You should never need me to change a sentence.</p></li>
+
+    <ol class="sv-steps">
+      <li class="sv-step rise">
+        <div class="sv-step-text">
+          <span class="sv-step-num" aria-hidden="true">01</span>
+          <h3>Talk</h3>
+          <p>You tell me what you need and what is in the way. I ask questions until I could explain it back to you.</p>
+        </div>
+        <figure class="sv-pic sv-pic-talk" role="img" aria-label="A short chat: the client describes a weekly chore, Rehan asks questions until he can say the real job back.">
+          <div class="sv-chat" aria-hidden="true">
+            <p class="sv-who">You</p>
+            <p class="sv-bub">We copy every order into a spreadsheet by hand. It eats a day a week.</p>
+            <p class="sv-who sv-me">Rehan</p>
+            <p class="sv-bub sv-me">Who reads that sheet afterwards, and what are they looking for?</p>
+            <p class="sv-bub">Mostly stock levels. And the orders running late.</p>
+            <p class="sv-bub sv-me">So the job is to flag late orders and low stock, without the copying. Right?</p>
+            <p class="sv-bub sv-typing"><i></i><i></i><i></i></p>
+          </div>
+        </figure>
+      </li>
+
+      <li class="sv-step rise">
+        <div class="sv-step-text">
+          <span class="sv-step-num" aria-hidden="true">02</span>
+          <h3>Scope</h3>
+          <p>I write down what gets built, what does not, and what done looks like. You agree to it before any work starts.</p>
+        </div>
+        <figure class="sv-pic sv-pic-scope" role="img" aria-label="A one-page scope: what gets built, what is not in this round, what done means, and an Agreed stamp.">
+          <div class="sv-doc" aria-hidden="true">
+            <div class="sv-doc-top"><b>Scope</b><span>Version 2</span></div>
+            <p class="sv-doc-h">Gets built</p>
+            <ul class="sv-doc-in"><li>Orders sync from the shop</li><li>A daily list of late orders</li><li>Low stock alert by email</li></ul>
+            <p class="sv-doc-h">Not in this round</p>
+            <ul class="sv-doc-out"><li>Supplier portal</li><li>Mobile app</li></ul>
+            <p class="sv-doc-h">Done when</p>
+            <p class="sv-doc-done">Monday&rsquo;s orders reach the sheet with nobody touching them.</p>
+            <span class="sv-stamp">Agreed</span>
+          </div>
+        </figure>
+      </li>
+
+      <li class="sv-step rise">
+        <div class="sv-step-text">
+          <span class="sv-step-num" aria-hidden="true">03</span>
+          <h3>Build</h3>
+          <p>You see it running early and often, on a real link, so nothing is a surprise at the end.</p>
+        </div>
+        <figure class="sv-pic sv-pic-build" role="img" aria-label="Two real projects open on live preview links: Lively behind, GFS Senior Jackets in front.">
+          <div class="sv-win sv-win-back" aria-hidden="true">
+            <div class="sv-win-bar"><i></i><i></i><i></i><span>preview link, build 9</span></div>
+            <img src="img/tiles/lively.webp" alt="" width="1280" height="800" loading="lazy" decoding="async">
+          </div>
+          <div class="sv-win sv-win-front" aria-hidden="true">
+            <div class="sv-win-bar"><i></i><i></i><i></i><span><b class="sv-live"></b>preview link, build 12</span></div>
+            <img src="img/tiles/jackets.webp" alt="" width="1280" height="800" loading="lazy" decoding="async">
+          </div>
+        </figure>
+      </li>
+
+      <li class="sv-step rise">
+        <div class="sv-step-text">
+          <span class="sv-step-num" aria-hidden="true">04</span>
+          <h3>Hand over</h3>
+          <p>The code, the accounts and the instructions are yours. You should never need me to change a sentence.</p>
+        </div>
+        <figure class="sv-pic sv-pic-hand" role="img" aria-label="The hand over: a project folder with its instructions, and every account listed with you as the owner.">
+          <div class="sv-files" aria-hidden="true">
+            <p class="sv-files-h"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>your-project</p>
+            <ul><li>README.md</li><li>How to edit the site.md</li><li>src</li><li>.env.example</li></ul>
+          </div>
+          <div class="sv-owners" aria-hidden="true">
+            <p class="sv-owners-h">Accounts</p>
+            <ul>
+              <li><span>Domain</span><b>You</b></li>
+              <li><span>Hosting</span><b>You</b></li>
+              <li><span>Code</span><b>You</b></li>
+              <li><span>Analytics</span><b>You</b></li>
+            </ul>
+            <p class="sv-owners-ok"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>All transferred</p>
+          </div>
+        </figure>
+      </li>
     </ol>
   </section>
 </main>
