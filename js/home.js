@@ -122,9 +122,11 @@
   /* ---------- motion ---------- */
 
   var last = 0;
+  var lampFrom = null;
   function frame(now) {
     var dt = Math.min((now - last) / 1000 || 0, 0.05);
     last = now;
+    var auto = 0;
     if (drag) {
       // the pointer is in charge
     } else if (glide !== null) {
@@ -136,7 +138,11 @@
       var want = paused ? 0 : drift;
       speed += (want - speed) * (1 - Math.exp(-dt * 2.6));
       offset += speed * dt;
+      auto = want * dt;
     }
+    // The lamp swings the way the band was pushed. The slow drift on its own does not count.
+    if (window.__lamp && lampFrom !== null) window.__lamp.push(-(offset - lampFrom - auto));
+    lampFrom = offset;
     draw();
     requestAnimationFrame(frame);
   }

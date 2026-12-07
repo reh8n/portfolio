@@ -51,6 +51,36 @@
     });
   }
 
+  /* ---------- lamp swing ----------
+   * A carousel calls window.__lamp.push(px) each frame with how far it just moved:
+   * positive when its pictures moved right, negative when they moved left.
+   * The lamp is a damped pendulum that gets kicked that way and settles.
+   */
+  var swing = { angle: 0, speed: 0, running: false, last: 0 };
+  function swingStep(now) {
+    var dt = Math.min((now - swing.last) / 1000 || 0.016, 0.05);
+    swing.last = now;
+    swing.speed += (-70 * swing.angle - 5.5 * swing.speed) * dt;   // spring back, with drag
+    swing.angle += swing.speed * dt;
+    if (swing.angle > 24) { swing.angle = 24; swing.speed = Math.min(swing.speed, 0); }
+    if (swing.angle < -24) { swing.angle = -24; swing.speed = Math.max(swing.speed, 0); }
+    if (Math.abs(swing.angle) < 0.02 && Math.abs(swing.speed) < 0.2) {
+      swing.angle = 0; swing.speed = 0; swing.running = false;
+      lamp.style.rotate = '';
+      return;
+    }
+    // CSS turns clockwise for positive angles, which carries the lamp's end to the left.
+    lamp.style.rotate = (-swing.angle).toFixed(2) + 'deg';
+    requestAnimationFrame(swingStep);
+  }
+  window.__lamp = {
+    push: function (px) {
+      if (!lamp || calm || !px || !isFinite(px)) return;
+      swing.speed += Math.max(-40, Math.min(40, px)) * 0.7;
+      if (!swing.running) { swing.running = true; swing.last = performance.now(); requestAnimationFrame(swingStep); }
+    }
+  };
+
   // Follow a change made in another tab.
   window.addEventListener('storage', function (e) {
     if (e.key === 'theme' && (e.newValue === 'dark' || e.newValue === 'light')) paintTheme(e.newValue);
