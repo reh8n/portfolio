@@ -131,9 +131,8 @@ html.theme-wipe .nav, html.theme-wipe .lamp { view-transition-name: none; }
   position: absolute;
   inset: 0;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--pill) 86%, transparent);
-  -webkit-backdrop-filter: blur(18px) saturate(1.4);
-  backdrop-filter: blur(18px) saturate(1.4);
+  /* Solid on purpose: a blurred, see-through pill drew in the wrong place in Safari while the page scrolled. */
+  background: var(--pill);
   box-shadow: 0 10px 30px -14px rgba(16, 20, 28, .35);
 }
 
@@ -248,8 +247,10 @@ html.theme-wipe .nav, html.theme-wipe .lamp { view-transition-name: none; }
   flex-direction: column;
   align-items: center;
   transform-origin: 50% 0;
+  transition: transform .3s var(--spring);
 }
-.lamp-cord { width: 2px; height: calc(var(--nav-top) + 6px); background: var(--ink); opacity: .75; border-radius: 0 0 2px 2px; }
+/* The cord runs 40px past the top of the screen, so it never comes loose when the lamp is tugged down. */
+.lamp-cord { width: 2px; height: calc(var(--nav-top) + 46px); margin-top: -40px; background: var(--ink); opacity: .75; border-radius: 0 0 2px 2px; }
 .lamp-button {
   display: grid;
   place-items: center;
@@ -261,9 +262,10 @@ html.theme-wipe .nav, html.theme-wipe .lamp { view-transition-name: none; }
   background: var(--pill);
   color: var(--ink);
   cursor: pointer;
-  transition: background-color .25s, transform .3s var(--spring);
+  transition: background-color .25s;
 }
-.lamp-button:hover { transform: translateY(3px); }
+/* The whole lamp dips, cord and all, so no gap opens between them. */
+.lamp:has(.lamp-button:hover) { transform: translateY(3px); }
 .lamp-button svg { grid-area: 1 / 1; width: 20px; height: 20px; transition: transform .55s var(--spring), opacity .25s; }
 .icon-moon { opacity: 0; transform: rotate(-70deg) scale(.4); }
 [data-theme="dark"] .icon-sun { opacity: 0; transform: rotate(70deg) scale(.4); }
@@ -273,7 +275,7 @@ html.theme-wipe .nav, html.theme-wipe .lamp { view-transition-name: none; }
 @media (max-width: 859px) {
   /* The nav fills the top row on a phone, so the lamp hangs from the end of the nav instead. */
   .lamp { top: calc(var(--nav-top) + var(--nav-h) - 6px); right: 34px; }
-  .lamp-cord { height: 20px; }
+  .lamp-cord { height: 60px; }
   .lamp-button { width: 40px; height: 40px; }
 }
 
