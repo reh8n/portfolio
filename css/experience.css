@@ -1,0 +1,334 @@
+/*
+ * Experience page: the date line, the DNA carousel of roles (js/experience.js), the open role,
+ * and the nav moved to the bottom of the screen. Everything is prefixed xp- so nothing collides
+ * with site.css or utility class names.
+ *
+ * Without JavaScript the roles are a plain list. With it, the first screen waits hidden until
+ * the script marks it .is-live; if the script never arrives it shows itself after 3 seconds.
+ */
+
+/* ---------- the nav sits at the bottom on this page ---------- */
+
+body.page-experience {
+  --xp-nav-room: calc(var(--nav-h) + var(--nav-top) * 2 + env(safe-area-inset-bottom, 0px));
+  padding-bottom: var(--xp-nav-room);   /* so the footer can scroll clear of the nav */
+}
+body.page-experience .nav-wrap { top: auto; bottom: calc(var(--nav-top) + env(safe-area-inset-bottom, 0px)); }
+body.page-experience .nav-bg { box-shadow: 0 -2px 24px -10px rgba(16, 20, 28, .28), 0 10px 30px -14px rgba(16, 20, 28, .35); }
+/* The label bubble opens above the pill instead of below it. */
+body.page-experience .nav-link::after { top: auto; bottom: calc(100% + 13px); transform: translate(-50%, 5px); }
+@media (max-width: 859px) {
+  /* site.css hangs the lamp from the end of a top nav on phones; here it hangs from the top again. */
+  body.page-experience .lamp { top: 0; right: clamp(14px, 4vw, 34px); }
+  body.page-experience .lamp-cord { height: calc(var(--nav-top) + 46px); }
+}
+
+/* ---------- the plain list (no JavaScript) ---------- */
+
+.xp-first {
+  width: 100%;
+  max-width: calc(var(--measure) + 2 * var(--gutter));
+  margin: 0 auto;
+  padding: clamp(84px, 12vh, 132px) var(--gutter) 0;
+}
+.xp-title { margin-bottom: clamp(28px, 4vw, 48px); font-weight: 700; font-size: clamp(46px, 8.4vw, 118px); line-height: .96; letter-spacing: -.045em; }
+.xp-track { display: grid; gap: 14px; }
+.xp-card { display: grid; grid-template-columns: minmax(0, 150px) minmax(0, 1fr); gap: clamp(16px, 3vw, 36px); align-items: start; padding: 14px; border-radius: 24px; background: var(--surface); }
+.xp-pic { position: relative; overflow: hidden; aspect-ratio: 3 / 4; border-radius: 14px; background: linear-gradient(160deg, var(--surface-2), var(--pill)); }
+.xp-pic img { width: 100%; height: 100%; object-fit: cover; }
+.xp-text { display: grid; align-content: start; gap: 4px; padding: 6px 4px 6px 0; }
+.xp-when { order: -1; color: var(--muted); font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+.xp-name { font-weight: 700; font-size: clamp(21px, 2.1vw, 27px); line-height: 1.15; letter-spacing: -.03em; }
+.xp-where { color: var(--muted); font-size: 15px; font-weight: 500; }
+.xp-desc { margin-top: 10px; max-width: 64ch; color: var(--ink-2); font-size: 16.5px; line-height: 1.6; text-wrap: pretty; }
+@media (max-width: 560px) {
+  .xp-card { grid-template-columns: 1fr; }
+  .xp-pic { aspect-ratio: 16 / 9; }
+}
+
+/* Waiting for the script: hidden for at most 3 seconds, then the list shows regardless. */
+.js .xp-first:not(.is-live) { animation: xp-wait 0s linear 3s backwards; }
+@keyframes xp-wait { from, to { visibility: hidden; } }
+
+/* ---------- the first screen ---------- */
+
+.xp-first.is-live {
+  --xp-side: calc(clamp(14px, 3.4vw, 54px) + 62px);   /* room for the lamp at the top right */
+  max-width: none;
+  height: 100svh;
+  min-height: 470px;
+  display: flex;
+  flex-direction: column;
+  padding: max(12px, calc(var(--nav-top) - 4px)) 0 calc(var(--xp-nav-room) - 6px);
+  overflow: clip;
+}
+.xp-first.is-live .xp-title { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.xp-first.is-live .xp-carousel { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+
+/* the date line */
+.xp-time {
+  position: relative;
+  flex: none;
+  height: 74px;
+  margin: 0 var(--xp-side);
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 20%, #000 80%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 20%, #000 80%, transparent);
+}
+.xp-time-list { position: absolute; inset: 0; }
+.xp-time-list li { position: absolute; left: 50%; top: 0; width: var(--xp-gap, 180px); margin-left: calc(var(--xp-gap, 180px) / -2); height: 100%; }
+/* The line runs from each date to the next. The newest has none: that break is where the ring
+   wraps round to the oldest. */
+.xp-time-list li::after { content: ""; position: absolute; z-index: -1; left: 50%; top: 47px; width: 100%; height: 2px; background: var(--line); pointer-events: none; }
+.xp-time-list li:last-child::after { content: none; }
+.xp-time-list li.is-past::after { background: color-mix(in srgb, var(--ink) 55%, var(--line)); }
+.xp-tick {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.xp-tick-date {
+  position: absolute;
+  left: 50%;
+  top: 10px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: .04em;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  transition: background-color .25s, color .25s;
+}
+.xp-tick-dot {
+  position: absolute;
+  left: 50%;
+  top: 48px;
+  width: 9px;
+  height: 9px;
+  margin: -4.5px 0 0 -4.5px;
+  border-radius: 50%;
+  background: var(--bg);
+  box-shadow: inset 0 0 0 2px var(--faint);
+  transition: transform .35s var(--spring), background-color .25s, box-shadow .25s;
+}
+.xp-tick:hover .xp-tick-date { color: var(--ink); }
+.xp-tick[aria-current] .xp-tick-date { background: var(--ink); color: var(--on-ink); }
+.xp-tick[aria-current] .xp-tick-dot { background: var(--ink); box-shadow: 0 0 0 4px var(--bg); transform: scale(1.45); }
+.xp-tick:focus-visible { outline: none; }
+.xp-tick:focus-visible .xp-tick-date { outline: 2.5px solid var(--accent); outline-offset: 2px; }
+
+/* the carousel */
+.xp-first.is-live .xp-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  touch-action: pan-y;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.xp-first.is-live .xp-stage.is-dragging, .xp-first.is-live .xp-stage.is-dragging .xp-card { cursor: grabbing; }
+.xp-first.is-live .xp-track { display: block; position: absolute; inset: 0; }
+.xp-first.is-live .xp-slide {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--xp-w);
+  height: var(--xp-h);
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+}
+.xp-first.is-live .xp-card {
+  display: block;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  overflow: hidden;
+  border-radius: calc(var(--xp-w) * .075);
+  background: #1d2026;
+  color: #fff;
+  cursor: pointer;
+  outline: none;
+  container-type: inline-size;
+  -webkit-tap-highlight-color: transparent;
+  box-shadow: 0 2px 4px rgba(16, 20, 28, .08), 0 30px 60px -30px rgba(16, 20, 28, .55);
+  transition: transform .45s var(--spring), box-shadow .3s;
+}
+[data-theme="dark"] .xp-first.is-live .xp-card { box-shadow: 0 0 0 1px rgba(255, 255, 255, .07), 0 30px 60px -26px rgba(0, 0, 0, .95); }
+.xp-first.is-live .xp-pic { position: absolute; inset: 0; aspect-ratio: auto; border-radius: 0; background: linear-gradient(160deg, #3a4150, #15171c); }
+.xp-first.is-live .xp-pic img { pointer-events: none; -webkit-user-drag: none; }
+.xp-card.is-nopic .xp-pic img { display: none; }
+/* the fade that keeps the white text readable on any picture */
+.xp-first.is-live .xp-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(to top, rgba(8, 9, 11, .9) 0%, rgba(8, 9, 11, .62) 30%, rgba(8, 9, 11, 0) 58%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08);
+  pointer-events: none;
+}
+.xp-first.is-live .xp-text { position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; gap: 1.6cqw; padding: 0 8cqw 8cqw; }
+.xp-first.is-live .xp-when { color: rgba(255, 255, 255, .72); font-size: max(10px, 4.1cqw); letter-spacing: .1em; }
+.xp-first.is-live .xp-name { color: #fff; font-size: max(15px, 9.6cqw); line-height: 1.02; letter-spacing: -.035em; text-wrap: balance; }
+.xp-first.is-live .xp-where { color: rgba(255, 255, 255, .78); font-size: max(11px, 4.6cqw); line-height: 1.3; }
+.xp-first.is-live .xp-desc { display: none; }
+.xp-first.is-live .xp-slide.is-current .xp-card { cursor: zoom-in; }
+.xp-first.is-live .xp-card:focus-visible { box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--accent); }
+@media (hover: hover) {
+  .xp-first.is-live .xp-stage:not(.is-dragging) .xp-slide.is-current .xp-card:hover { transform: translateY(-5px) scale(1.015); }
+}
+
+/* the corner badge that says the middle card opens */
+.xp-open-badge {
+  position: absolute;
+  z-index: 2;
+  top: 6cqw;
+  right: 6cqw;
+  display: grid;
+  place-items: center;
+  width: max(28px, 12cqw);
+  height: max(28px, 12cqw);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .92);
+  color: #0a0a0a;
+  opacity: 0;
+  transform: scale(.7);
+  transition: opacity .3s, transform .4s var(--spring);
+  pointer-events: none;
+}
+.xp-open-badge svg { width: 46%; height: 46%; }
+.xp-slide.is-current .xp-open-badge { opacity: 1; transform: none; }
+.xp-stage.is-dragging .xp-open-badge { opacity: 0; }
+
+/* ---------- entrance (js/experience.js, entrance()) ----------
+ * One short take on load: the date line drops in while the cards sweep in from the left.
+ * Remove this block and the entrance() call to drop it.
+ */
+.xp-first.is-entering .xp-time { animation: xp-time-in .55s var(--ease-out) both; }
+.xp-first.is-entering .xp-stage { animation: xp-stage-in .45s ease-out both; }
+@keyframes xp-time-in { from { opacity: 0; transform: translateY(-14px); } }
+@keyframes xp-stage-in { from { opacity: 0; } }
+/* ---------- end entrance ---------- */
+
+/* ---------- the open role ---------- */
+
+.xp-locked, .xp-locked body { overflow: hidden; }
+
+.xp-dialog { position: fixed; inset: 0; z-index: 80; }
+.xp-scrim {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--bg) 80%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(1.1);
+  backdrop-filter: blur(20px) saturate(1.1);
+}
+[data-theme="dark"] .xp-scrim { background: color-mix(in srgb, var(--bg) 84%, transparent); }
+.xp-sheet {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: clamp(72px, 9vh, 96px) var(--gutter) clamp(28px, 6vh, 64px);
+}
+.xp-panel {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(28px, 4.5vw, 72px);
+  width: min(1060px, 100%);
+  margin: auto;
+}
+.xp-shot {
+  position: relative;
+  overflow: hidden;
+  width: min(400px, 36vw, 60vh);
+  aspect-ratio: 3 / 4;
+  border-radius: clamp(18px, 2vw, 28px);
+  background: linear-gradient(160deg, #3a4150, #15171c);
+  transform-origin: 0 0;
+  box-shadow: 0 2px 6px rgba(16, 20, 28, .08), 0 50px 100px -40px rgba(16, 20, 28, .55);
+}
+[data-theme="dark"] .xp-shot { box-shadow: 0 0 0 1px rgba(255, 255, 255, .07), 0 50px 100px -36px rgba(0, 0, 0, .95); }
+.xp-shot img { width: 100%; height: 100%; object-fit: cover; }
+.xp-shot.is-nopic img { display: none; }
+.xp-dialog.is-flying .xp-shot { will-change: transform; }
+.xp-info { display: grid; justify-items: start; gap: 12px; }
+.xp-info .xp-when { color: var(--muted); font-size: 13px; }
+.xp-info .xp-name { font-size: clamp(32px, 3.8vw, 54px); line-height: 1; letter-spacing: -.045em; text-wrap: balance; }
+.xp-info .xp-where { font-size: clamp(16px, 1.3vw, 18px); }
+.xp-info .xp-desc { margin-top: 8px; font-size: clamp(16.5px, 1.35vw, 19px); }
+
+.xp-close {
+  position: absolute;
+  z-index: 2;
+  top: clamp(14px, 2.4vh, 22px);
+  right: clamp(14px, 3vw, 40px);
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--on-ink);
+  cursor: pointer;
+  transition: transform .3s var(--spring);
+}
+.xp-close svg { width: 20px; height: 20px; stroke-width: 2.2; }
+.xp-close:hover { transform: rotate(90deg); }
+.xp-close:focus-visible { border-radius: 50%; }
+
+@media (max-width: 760px) {
+  .xp-panel { grid-template-columns: minmax(0, 1fr); align-items: start; gap: 22px; max-width: 560px; }
+  .xp-shot { width: min(260px, 62vw, 38vh); }
+  .xp-info { gap: 8px; }
+}
+
+/* ---------- below the first screen ---------- */
+
+.xp-more {
+  width: 100%;
+  max-width: calc(var(--measure) + 2 * var(--gutter));
+  margin: 0 auto;
+  padding: clamp(56px, 9vw, 112px) var(--gutter) clamp(72px, 10vw, 128px);
+}
+.xp-head { display: grid; justify-items: start; gap: 18px; }
+.xp-head-line { max-width: 16ch; font-weight: 700; font-size: clamp(40px, 6.6vw, 92px); line-height: .98; letter-spacing: -.045em; text-wrap: balance; }
+.xp-head-line em { font-style: normal; color: var(--faint); }
+.xp-head .lead { max-width: 56ch; color: var(--ink-2); font-size: clamp(18px, 1.55vw, 21.5px); line-height: 1.5; text-wrap: pretty; }
+.xp-credits { margin-top: clamp(48px, 6vw, 80px); max-width: 90ch; color: var(--muted); font-size: 12.5px; line-height: 1.6; }
+.xp-credits a { color: inherit; text-underline-offset: 2px; }
+
+@media (max-width: 859px) {
+  .xp-first.is-live { --xp-side: calc(clamp(14px, 4vw, 34px) + 52px); }
+  .xp-time { height: 68px; }
+  .xp-time-list li::after { top: 43px; }
+  .xp-tick-dot { top: 44px; }
+  .xp-tick-date { top: 8px; font-size: 12px; padding: 5px 9px; }
+}
+@media (max-width: 599px) {
+  /* Too narrow to share the top row with the lamp: the date line runs full width just under it. */
+  .xp-first.is-live { --xp-side: 0px; }
+  .xp-time { margin-top: 50px; }
+}
+@media (max-width: 359px) {
+  .xp-tick-date { font-size: 11px; letter-spacing: .02em; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xp-first.is-entering .xp-time, .xp-first.is-entering .xp-stage { animation: none; }
+}

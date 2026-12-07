@@ -37,7 +37,7 @@
 })();
 </script>
 <link rel="stylesheet" href="css/site.css">
-
+<link rel="stylesheet" href="css/experience.css">
 </head>
 <body class="page-experience">
 <a class="skip" href="#main">Skip to content</a>
@@ -67,152 +67,190 @@
   </button>
 </div>
 
-<main class="page" id="main">
-  <header class="head">
-    <p class="eyebrow rise">Experience</p>
-    <h1 class="rise" style="--i:1">Software and operations, <em>both ends.</em></h1>
-    <p class="lead rise" style="--i:2">Where I have worked, what I have run and what I picked up along the way.</p>
-  </header>
+<main class="xp" id="main">
+  <section class="xp-first" aria-labelledby="xp-title">
+    <h1 class="xp-title" id="xp-title">Experience</h1>
 
-  <section>
-    <div class="section-head rise">
-      <h2>Roles</h2>
-      <p>2023 to now</p>
-    </div>
-    <div class="roles">
-      <article class="role rise">
-        <p class="role-when">Oct 2026 to present</p>
-        <div>
-          <h3>Co-President and Founder</h3>
-          <p class="role-where">STEMinds, GEMS Founders School</p>
-          <p>Started STEMinds in Y13 with a co-founder because the school ran no maths or STEM competitions. I set up the ECAs with the teachers, plan and run events across all three terms, and built a leadership structure so the work is shared out instead of sitting with me.</p>
-        </div>
-      </article>
-      <article class="role rise">
-        <p class="role-when">Sep 2026 to present</p>
-        <div>
-          <h3>Head of Logistics</h3>
-          <p class="role-where">Youth Entrepreneur Society, Dubai</p>
-          <p>Elected Logistics Director for 2027 to 2028. I plan the logistics for society events, work out what we need and by when, and sit with the exec team until the plan is something we can actually run.</p>
-        </div>
-      </article>
-      <article class="role rise">
-        <p class="role-when">Aug to Sep 2026</p>
-        <div>
-          <h3>Software Dev Intern</h3>
-          <p class="role-where">Techies Infotech, Dubai</p>
-          <p>Built the whole front end of Walklabs, working around some tight device constraints. Picked up n8n for workflow automation and got properly comfortable with GitHub, both the CLI and the web side. Wrote a PRD for a product idea, then built the thing it described.</p>
-        </div>
-      </article>
-      <article class="role rise">
-        <p class="role-when">Jun 2026 to present</p>
-        <div>
-          <h3>Senior Jacket Provider</h3>
-          <p class="role-where">GFS Class of 2027, Dubai</p>
-          <p>I started this one myself and ran all of it. Budget and pricing, collecting payments, the legal reading and the contract that got it approved, finding a manufacturer, negotiating, visiting the factory, then the voting, the orders and getting jackets to people. I built the site, front and back. Branding and social passed 70,000 organic views.</p>
-        </div>
-      </article>
-      <article class="role rise">
-        <p class="role-when">Sep 2025 to present</p>
-        <div>
-          <h3>Sports Leader, Level 3</h3>
-          <p class="role-where">GEMS Founders School, Dubai</p>
-          <p>I help run PE sessions, keep an eye out for anything unsafe, and plan events like sports day. I also mentor younger students, mostly on teamwork and confidence.</p>
-        </div>
-      </article>
-      <article class="role rise">
-        <p class="role-when">Jul to Aug 2025</p>
-        <div>
-          <h3>Data Analyst Intern</h3>
-          <p class="role-where">BEUMER Group, Dubai</p>
-          <p>Data management and analysis. I built product pricing tables off ratio-based calculations, and RACI matrices mapping who owns what. I sat in on customer support operations too.</p>
-        </div>
-      </article>
-      <article class="role rise">
-        <p class="role-when">Jun 2023 to Oct 2024</p>
-        <div>
-          <h3>Author</h3>
-          <p class="role-where">Self-employed, Dubai</p>
-          <p>Wrote The Memory Architect and published it myself, from the first idea to a finished book on Amazon.</p>
-        </div>
-      </article>
-      <article class="role rise">
-        <p class="role-when">2023 to 2026</p>
-        <div>
-          <h3>Also</h3>
-          <p class="role-where">Shorter engagements</p>
-          <p>Represented the UAE in basketball at the Gulf Arts and Sports Festival with Global Encounters, 2025. Featured in a promotional reel for Hushh Dxb, 2026. Organised an event for Foundation Stage students at Cambridge International School Dubai, 2023. Placed 5th of 40 teams in AeroQuest at the American University of Sharjah, 2023. Won the Cambridge Cup Physics Competition and an Innovative Solution Award, and placed at the First Lego League UAE. Client website work is ongoing, from static builds to SEO, animation and 3D.</p>
-        </div>
-      </article>
+    <div class="xp-carousel" aria-roledescription="carousel" aria-label="Roles, 2023 to now">
+      <ol class="xp-track">
+        <li class="xp-slide" id="steminds" data-short="Oct 2026">
+          <div class="xp-card">
+            <div class="xp-pic"><img src="img/experience/co-president-steminds.webp" width="720" height="960" alt=""></div>
+            <div class="xp-text">
+              <p class="xp-when">Oct 2026 to present</p>
+              <h2 class="xp-name">Co-President and Founder</h2>
+              <p class="xp-where">STEMinds, GEMS Founders School</p>
+              <p class="xp-desc">Started STEMinds in Y13 with a co-founder because the school ran no maths or STEM competitions. I set up the ECAs with the teachers, plan and run events across all three terms, and built a leadership structure so the work is shared out instead of sitting with me.</p>
+            </div>
+          </div>
+        </li>
+        <li class="xp-slide" id="head-of-logistics" data-short="Sep 2026">
+          <div class="xp-card">
+            <div class="xp-pic"><img src="img/experience/head-of-logistics.webp" width="720" height="960" alt=""></div>
+            <div class="xp-text">
+              <p class="xp-when">Sep 2026 to present</p>
+              <h2 class="xp-name">Head of Logistics</h2>
+              <p class="xp-where">Youth Entrepreneur Society, Dubai</p>
+              <p class="xp-desc">Elected Logistics Director for 2027 to 2028. I plan the logistics for society events, work out what we need and by when, and sit with the exec team until the plan is something we can actually run.</p>
+            </div>
+          </div>
+        </li>
+        <li class="xp-slide" id="software-dev-intern" data-short="Aug 2026">
+          <div class="xp-card">
+            <div class="xp-pic"><img src="img/experience/software-dev-intern.webp" width="720" height="960" alt=""></div>
+            <div class="xp-text">
+              <p class="xp-when">Aug to Sep 2026</p>
+              <h2 class="xp-name">Software Dev Intern</h2>
+              <p class="xp-where">Techies Infotech, Dubai</p>
+              <p class="xp-desc">Built the whole front end of Walklabs, working around some tight device constraints. Picked up n8n for workflow automation and got properly comfortable with GitHub, both the CLI and the web side. Wrote a PRD for a product idea, then built the thing it described.</p>
+            </div>
+          </div>
+        </li>
+        <li class="xp-slide" id="senior-jacket-provider" data-short="Jun 2026">
+          <div class="xp-card">
+            <div class="xp-pic"><img src="img/experience/senior-jacket-provider.webp" width="720" height="960" alt=""></div>
+            <div class="xp-text">
+              <p class="xp-when">Jun 2026 to present</p>
+              <h2 class="xp-name">Senior Jacket Provider</h2>
+              <p class="xp-where">GFS Class of 2027, Dubai</p>
+              <p class="xp-desc">I started this one myself and ran all of it. Budget and pricing, collecting payments, the legal reading and the contract that got it approved, finding a manufacturer, negotiating, visiting the factory, then the voting, the orders and getting jackets to people. I built the site, front and back. Branding and social passed 70,000 organic views.</p>
+            </div>
+          </div>
+        </li>
+        <li class="xp-slide" id="sports-leader" data-short="Sep 2025">
+          <div class="xp-card">
+            <div class="xp-pic"><img src="img/experience/sports-leader.webp" width="720" height="960" alt=""></div>
+            <div class="xp-text">
+              <p class="xp-when">Sep 2025 to present</p>
+              <h2 class="xp-name">Sports Leader, Level 3</h2>
+              <p class="xp-where">GEMS Founders School, Dubai</p>
+              <p class="xp-desc">I help run PE sessions, keep an eye out for anything unsafe, and plan events like sports day. I also mentor younger students, mostly on teamwork and confidence.</p>
+            </div>
+          </div>
+        </li>
+        <li class="xp-slide" id="data-analyst-intern" data-short="Jul 2025">
+          <div class="xp-card">
+            <div class="xp-pic"><img src="img/experience/data-analyst-intern.webp" width="720" height="960" alt=""></div>
+            <div class="xp-text">
+              <p class="xp-when">Jul to Aug 2025</p>
+              <h2 class="xp-name">Data Analyst Intern</h2>
+              <p class="xp-where">BEUMER Group, Dubai</p>
+              <p class="xp-desc">Data management and analysis. I built product pricing tables off ratio-based calculations, and RACI matrices mapping who owns what. I sat in on customer support operations too.</p>
+            </div>
+          </div>
+        </li>
+        <li class="xp-slide" id="author" data-short="Jun 2023">
+          <div class="xp-card">
+            <div class="xp-pic"><img src="img/experience/author.webp" width="720" height="960" alt=""></div>
+            <div class="xp-text">
+              <p class="xp-when">Jun 2023 to Oct 2024</p>
+              <h2 class="xp-name">Author</h2>
+              <p class="xp-where">Self-employed, Dubai</p>
+              <p class="xp-desc">Wrote The Memory Architect and published it myself, from the first idea to a finished book on Amazon.</p>
+            </div>
+          </div>
+        </li>
+        <li class="xp-slide" id="also" data-short="2023 to 2026">
+          <div class="xp-card">
+            <div class="xp-pic"><img src="img/experience/also.webp" width="720" height="960" alt=""></div>
+            <div class="xp-text">
+              <p class="xp-when">2023 to 2026</p>
+              <h2 class="xp-name">Also</h2>
+              <p class="xp-where">Shorter engagements</p>
+              <p class="xp-desc">Represented the UAE in basketball at the Gulf Arts and Sports Festival with Global Encounters, 2025. Featured in a promotional reel for Hushh Dxb, 2026. Organised an event for Foundation Stage students at Cambridge International School Dubai, 2023. Placed 5th of 40 teams in AeroQuest at the American University of Sharjah, 2023. Won the Cambridge Cup Physics Competition and an Innovative Solution Award, and placed at the First Lego League UAE. Client website work is ongoing, from static builds to SEO, animation and 3D.</p>
+            </div>
+          </div>
+        </li>
+      </ol>
     </div>
   </section>
 
-  <section class="section">
-    <div class="section-head rise">
-      <h2>Model UN and debate</h2>
-      <p>Ten conferences since 2020, on both sides of the placard.</p>
-    </div>
-    <ul class="record rise">
-      <li><span class="yr">2026</span><span class="what">Co-Chair, UNODC</span><span class="at">CISMUN</span></li>
-      <li><span class="yr">2026</span><span class="what">Honorary Mention</span><span class="at">COP30</span></li>
-      <li><span class="yr">2025</span><span class="what">Runner-up Best Delegate</span><span class="at">CISMUN, HSC Advanced</span></li>
-      <li><span class="yr">2020</span><span class="what">Best Delegate</span><span class="at">Best Debate Team</span></li>
-      <li><span class="yr">2020</span><span class="what">Runner-up Best Delegate</span><span class="at">UNHCR Senior</span></li>
-    </ul>
-    <p class="note rise">Delegate at CISMUN 2024, CISMUN Internal 2024 and 2025, GFSMUN 2024, and CLC 2024 and 2025.</p>
-  </section>
+  <div class="xp-more">
+    <header class="xp-head rise">
+      <p class="eyebrow">Experience</p>
+      <h2 class="xp-head-line">Software and operations, <em>both ends.</em></h2>
+      <p class="lead">Where I have worked, what I have run and what I picked up along the way.</p>
+    </header>
 
-  <section class="section">
-    <div class="section-head rise">
-      <h2>Toolkit</h2>
-      <p>What I reach for.</p>
-    </div>
-    <div class="split">
-      <div class="panel rise">
-        <h3>AI and agents</h3>
-        <ul class="chips"><li class="chip">AI coding agents</li><li class="chip">Agent-to-agent protocols</li><li class="chip">Multi-agent workflows</li><li class="chip">Context management</li><li class="chip">Token optimisation</li><li class="chip">Claude</li></ul>
+    <section class="section">
+      <div class="section-head rise">
+        <h2>Model UN and debate</h2>
+        <p>Ten conferences since 2020, on both sides of the placard.</p>
       </div>
-      <div class="panel rise" style="--i:1">
-        <h3>Local and tooling</h3>
-        <ul class="chips"><li class="chip">Ollama</li><li class="chip">OpenJarvis</li><li class="chip">n8n</li><li class="chip">API integrations</li><li class="chip">Python packages and CLIs</li></ul>
-      </div>
-      <div class="panel rise">
-        <h3>Product and web</h3>
-        <ul class="chips"><li class="chip">Offline-first web apps</li><li class="chip">SEO</li><li class="chip">Animation and 3D</li><li class="chip">Payment flows</li></ul>
-      </div>
-      <div class="panel rise" style="--i:1">
-        <h3>Business</h3>
-        <ul class="chips"><li class="chip">Supplier sourcing</li><li class="chip">Unit costing</li><li class="chip">Pricing and VAT</li><li class="chip">Logistics</li><li class="chip">Marketing</li></ul>
-      </div>
-    </div>
-  </section>
-
-  <section class="section">
-    <div class="section-head rise">
-      <h2>Certificates</h2>
-    </div>
-    <div class="panel rise">
-      <ul class="plain">
-        <li>Code Yourself! An Introduction to Programming</li>
-        <li>Business Analysis and Process Management</li>
-        <li>Google AI</li>
-        <li>Build a free website with WordPress</li>
-        <li>Getting Started with Microsoft Excel</li>
+      <ul class="record rise">
+        <li><span class="yr">2026</span><span class="what">Co-Chair, UNODC</span><span class="at">CISMUN</span></li>
+        <li><span class="yr">2026</span><span class="what">Honorary Mention</span><span class="at">COP30</span></li>
+        <li><span class="yr">2025</span><span class="what">Runner-up Best Delegate</span><span class="at">CISMUN, HSC Advanced</span></li>
+        <li><span class="yr">2020</span><span class="what">Best Delegate</span><span class="at">Best Debate Team</span></li>
+        <li><span class="yr">2020</span><span class="what">Runner-up Best Delegate</span><span class="at">UNHCR Senior</span></li>
       </ul>
-    </div>
-  </section>
+      <p class="note rise">Delegate at CISMUN 2024, CISMUN Internal 2024 and 2025, GFSMUN 2024, and CLC 2024 and 2025.</p>
+    </section>
 
-  <section class="section">
-    <div class="section-head rise">
-      <h2>Off screen</h2>
-    </div>
-    <ul class="quad">
-      <li class="rise"><h3>Guitar</h3><p>Acoustic and electric. Fingerpicking now, working toward solos.</p></li>
-      <li class="rise" style="--i:1"><h3>Basketball</h3><p>Still training. The target is dunking.</p></li>
-      <li class="rise" style="--i:2"><h3>Boxing</h3><p>Second sport. Much harder than it looks.</p></li>
-      <li class="rise" style="--i:3"><h3>Strength</h3><p>Lifting, tracked, with numbers I want to hit.</p></li>
-    </ul>
-  </section>
+    <section class="section">
+      <div class="section-head rise">
+        <h2>Toolkit</h2>
+        <p>What I reach for.</p>
+      </div>
+      <div class="split">
+        <div class="panel rise">
+          <h3>AI and agents</h3>
+          <ul class="chips"><li class="chip">AI coding agents</li><li class="chip">Agent-to-agent protocols</li><li class="chip">Multi-agent workflows</li><li class="chip">Context management</li><li class="chip">Token optimisation</li><li class="chip">Claude</li></ul>
+        </div>
+        <div class="panel rise" style="--i:1">
+          <h3>Local and tooling</h3>
+          <ul class="chips"><li class="chip">Ollama</li><li class="chip">OpenJarvis</li><li class="chip">n8n</li><li class="chip">API integrations</li><li class="chip">Python packages and CLIs</li></ul>
+        </div>
+        <div class="panel rise">
+          <h3>Product and web</h3>
+          <ul class="chips"><li class="chip">Offline-first web apps</li><li class="chip">SEO</li><li class="chip">Animation and 3D</li><li class="chip">Payment flows</li></ul>
+        </div>
+        <div class="panel rise" style="--i:1">
+          <h3>Business</h3>
+          <ul class="chips"><li class="chip">Supplier sourcing</li><li class="chip">Unit costing</li><li class="chip">Pricing and VAT</li><li class="chip">Logistics</li><li class="chip">Marketing</li></ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head rise">
+        <h2>Certificates</h2>
+      </div>
+      <div class="panel rise">
+        <ul class="plain">
+          <li>Code Yourself! An Introduction to Programming</li>
+          <li>Business Analysis and Process Management</li>
+          <li>Google AI</li>
+          <li>Build a free website with WordPress</li>
+          <li>Getting Started with Microsoft Excel</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head rise">
+        <h2>Off screen</h2>
+      </div>
+      <ul class="quad">
+        <li class="rise"><h3>Guitar</h3><p>Acoustic and electric. Fingerpicking now, working toward solos.</p></li>
+        <li class="rise" style="--i:1"><h3>Basketball</h3><p>Still training. The target is dunking.</p></li>
+        <li class="rise" style="--i:2"><h3>Boxing</h3><p>Second sport. Much harder than it looks.</p></li>
+        <li class="rise" style="--i:3"><h3>Strength</h3><p>Lifting, tracked, with numbers I want to hit.</p></li>
+      </ul>
+    </section>
+
+    <p class="xp-credits">Role pictures from Wikimedia Commons:
+      <a href="https://commons.wikimedia.org/wiki/File:Robotics_Challenge_(5191840).jpg">Mary Davis, US Army</a> (public domain),
+      <a href="https://commons.wikimedia.org/wiki/File:USMC-100914-M-0646Q-45.jpg">US Marine Corps</a> (public domain),
+      <a href="https://commons.wikimedia.org/wiki/File:CSS_code_on_a_screen_(Unsplash).jpg">Sai Kiran Anagani</a> (CC0),
+      <a href="https://commons.wikimedia.org/wiki/File:Letter_jackets,_Rome,_GA.jpg">JJonahJackalope</a> (CC BY-SA 4.0),
+      <a href="https://commons.wikimedia.org/wiki/File:2011-06-07_Basketball_in_hoop_still_shot.jpg">Ildar Sagdejev</a> (CC BY-SA 4.0),
+      <a href="https://commons.wikimedia.org/wiki/File:Tableau_des_d%C3%A9penses_de_la_Marine_d%27Angleterre,_depuis_l%27ann%C3%A9e_1720_jusqu%27en_1786,_W._Playfair_invenit._(IA_dr_tableau-des-dpenses-de-la-marine-dangleterre-depuis-lanne-1720-jusque-14319059).jpg">William Playfair</a> (public domain),
+      <a href="https://commons.wikimedia.org/wiki/File:Writing_with_a_fountain_pen_(Unsplash).jpg">Aaron Burden</a> (CC0),
+      <a href="https://commons.wikimedia.org/wiki/File:Blue_Darter_Trophy.jpg">RoyalxOptimum</a> (CC BY-SA 4.0).
+      All cropped and resized. <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0 licence</a>.
+    </p>
+  </div>
 </main>
 
 <footer class="footer">
@@ -248,6 +286,6 @@
 </footer>
 
 <script src="js/site.js" defer></script>
-
+<script src="js/experience.js" defer></script>
 </body>
 </html>
