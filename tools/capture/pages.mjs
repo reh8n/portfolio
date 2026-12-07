@@ -5,7 +5,7 @@ const b = await chromium.launch();
 for (const mode of modes) {
   const [size, theme] = mode.split('-');
   const ctx = await b.newContext({ viewport: size === 'd' ? { width: 1440, height: 900 } : { width: 390, height: 844 }, deviceScaleFactor: 1, reducedMotion: 'reduce' });
-  await ctx.addInitScript((t) => { localStorage.setItem('theme', t); sessionStorage.setItem('intro', '1'); }, theme);
+  await ctx.addInitScript((t) => { localStorage.setItem('theme', t); }, theme);
   for (const name of pages) {
     const p = await ctx.newPage();
     p.on('console', (m) => { if (m.type() === 'error') console.log(name, mode, 'console', m.text()); });

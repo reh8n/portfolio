@@ -348,7 +348,6 @@
     });
     root.classList.remove('intro-pending');
     root.classList.add('intro-done');
-    try { sessionStorage.setItem('intro', '1'); } catch (e) { /* it will simply play again */ }
     if (quick) { enterShift = 0; return; }
     setTimeout(enter, 260);
   }).catch(function () {

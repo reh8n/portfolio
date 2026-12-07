@@ -17,10 +17,12 @@ const watch = (p) => { p.on('pageerror', (e) => errs.push(e.message)); p.on('con
   ok('nav name visible', await p.evaluate(() => getComputedStyle(document.querySelector('.nav-name')).visibility === 'visible'));
   const centre = await p.evaluate(() => { const r = document.querySelector('.nav-name').getBoundingClientRect(); return r.left + r.width / 2; });
   ok('name centred', Math.abs(centre - 720) < 1, centre);
+  const navW = await p.evaluate(() => Math.round(document.querySelector('.nav').getBoundingClientRect().width));
   await p.hover('.nav-link[data-page="lab"]'); await p.waitForTimeout(700);
   const c2 = await p.evaluate(() => { const r = document.querySelector('.nav-name').getBoundingClientRect(); return r.left + r.width / 2; });
   ok('name still centred while a label is open', Math.abs(c2 - 720) < 1, c2);
-  ok('label opened on hover', await p.evaluate(() => document.querySelector('.nav-link[data-page="lab"] .nav-label').getBoundingClientRect().width > 15));
+  ok('hover shows the floating label', await p.evaluate(() => getComputedStyle(document.querySelector('.nav-link[data-page="lab"]'), '::after').opacity === '1'));
+  ok('nav does not resize on hover', await p.evaluate(() => Math.round(document.querySelector('.nav').getBoundingClientRect().width)) === navW, navW);
   ok('strips built', await p.evaluate(() => document.querySelectorAll('.strip').length) === 144);
   const shown = await p.evaluate(() => [...document.querySelectorAll('.strip')].filter((s) => s.style.display !== 'none').length);
   ok('some strips culled', shown > 20 && shown < 120, shown);
@@ -38,9 +40,10 @@ const watch = (p) => { p.on('pageerror', (e) => errs.push(e.message)); p.on('con
   ok('dark after click', await p.evaluate(() => document.documentElement.dataset.theme === 'dark' && localStorage.theme === 'dark'));
   ok('lamp label flips', await p.getAttribute('.lamp-button', 'aria-label') === 'Switch to light mode');
   await p.reload(); await p.waitForTimeout(600);
-  ok('dark kept, intro skipped on reload', await p.evaluate(() => document.documentElement.dataset.theme === 'dark' && document.documentElement.classList.contains('intro-skip')));
+  ok('dark kept, intro plays again on reload', await p.evaluate(() => document.documentElement.dataset.theme === 'dark' && document.documentElement.classList.contains('intro-pending')));
+  await p.waitForFunction(() => document.documentElement.classList.contains('intro-done'), null, { timeout: 9000 });
   // plain click opens the tile
-  await p.waitForTimeout(1200);
+  await p.waitForTimeout(3200);
   const hit = await p.evaluate(() => { for (let x = 400; x < 1100; x += 20) { const e = document.elementFromPoint(x, 450); if (e && e.classList.contains('strip') && !e.classList.contains('is-first') && !e.classList.contains('is-last')) return x; } return 640; });
   await p.mouse.move(hit, 450); await p.waitForTimeout(300);
   await Promise.all([p.waitForNavigation({ timeout: 5000 }).catch(() => {}), p.mouse.click(hit, 450)]);
@@ -100,7 +103,6 @@ const watch = (p) => { p.on('pageerror', (e) => errs.push(e.message)); p.on('con
 {
   for (const w of [320, 360, 390, 768, 1024]) {
     const ctx = await b.newContext({ viewport: { width: w, height: 800 } });
-    await ctx.addInitScript(() => sessionStorage.setItem('intro', '1'));
     const p = await ctx.newPage(); watch(p); await p.goto(U + 'experience.html'); await p.waitForTimeout(300);
     const r = await p.evaluate(() => { const n = document.querySelector('.nav').getBoundingClientRect(); const l = document.querySelector('.lamp-button').getBoundingClientRect(); return { nl: Math.round(n.left), nr: Math.round(n.right), ll: Math.round(l.left), lt: Math.round(l.top), over: document.documentElement.scrollWidth - innerWidth }; });
     ok('nav fits at ' + w, r.nl >= 0 && r.nr <= w && r.over <= 0, JSON.stringify(r));

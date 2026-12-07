@@ -53,7 +53,7 @@ No typecheck, tests, lint or build exist. The site was three self-contained HTML
 python3 tools/build.py
 python3 -m http.server 4173
 ```
-Then open http://localhost:4173/ . Open a new tab to replay the intro.
+Then open http://localhost:4173/ . The intro plays on every load of the home page.
 
 Tests: `cd tools/capture && npm install && node itest.mjs` (expects the server on 4173; the one 501 it prints is the local server refusing the form POST).
 

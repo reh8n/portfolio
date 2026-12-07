@@ -153,16 +153,41 @@ html.theme-wipe .nav, html.theme-wipe .lamp { view-transition-name: none; }
   line-height: 1;
   text-decoration: none;
   white-space: nowrap;
-  transition: background-color .25s, color .25s, padding .45s var(--ease-out);
+  transition: background-color .25s, color .25s;
 }
 .nav-link svg { flex: none; width: 20px; height: 20px; }
 .nav-label {
   max-width: 0;
   opacity: 0;
   overflow: hidden;
-  transition: max-width .45s var(--ease-out), opacity .3s, margin .45s var(--ease-out);
 }
 .nav-link:hover { background: color-mix(in srgb, var(--ink) 10%, transparent); }
+.nav-link[aria-current]:hover { background: var(--ink); }
+
+/* The other pages name themselves in a small bubble under the icon. It floats, so nothing in the nav moves. */
+.nav-link { position: relative; }
+.nav-link::after {
+  content: attr(data-label);
+  position: absolute;
+  top: calc(100% + 13px);
+  left: 50%;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--on-ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1;
+  opacity: 0;
+  transform: translate(-50%, -5px);
+  pointer-events: none;
+  transition: opacity .16s, transform .28s var(--ease-out);
+}
+.nav-link[aria-current]::after { content: none; }
+@media (hover: hover) {
+  .nav-link:hover::after { opacity: 1; transform: translate(-50%, 0); }
+}
+.nav-link:focus-visible::after { opacity: 1; transform: translate(-50%, 0); }
 .nav-link[aria-current] { background: var(--ink); color: var(--on-ink); }
 
 .nav-name {
@@ -187,8 +212,9 @@ html.theme-wipe .nav, html.theme-wipe .lamp { view-transition-name: none; }
 .nav-name[aria-current] { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; }
 
 @media (min-width: 860px) {
-  .nav-link:hover, .nav-link:focus-visible, .nav-link[aria-current] { padding: 0 16px 0 13px; }
-  .nav-link:hover .nav-label, .nav-link:focus-visible .nav-label, .nav-link[aria-current] .nav-label { max-width: 110px; opacity: 1; margin-left: 8px; }
+  /* Only the current page shows its label inside the pill, so the pill never changes size under the pointer. */
+  .nav-link[aria-current] { padding: 0 16px 0 13px; }
+  .nav-link[aria-current] .nav-label { max-width: 110px; opacity: 1; margin-left: 8px; }
 }
 @media (max-width: 859px) {
   :root { --nav-h: 50px; --nav-top: 12px; }
@@ -281,7 +307,7 @@ html.theme-wipe .nav, html.theme-wipe .lamp { view-transition-name: none; }
 .intro-pending .home-foot > * { opacity: 0; }
 .intro-pending body { overflow: hidden; }
 
-/* Later visits in the same tab: no show, just a quick settle. */
+/* Reduced motion: no show, just a quick settle. */
 .intro-skip .stage { animation: stage-settle .9s var(--ease-out) both; }
 .intro-skip .home-foot > * { animation: rise-in .7s var(--ease-out) .25s both; }
 @keyframes stage-settle { from { opacity: 0; transform: translateX(80px); } }

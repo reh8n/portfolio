@@ -49,7 +49,7 @@ Netlify is connected to this repo. **Any push to `main` deploys automatically.**
 3. The nav pill, its icons and the theme lamp arrive around it.
 4. The project carousel sweeps in from the right along its curve.
 
-The sequence plays once per browser tab (a `sessionStorage` flag), is skipped for people who ask for reduced motion, and any key, click or scroll jumps to the end. To replay it, open the site in a new tab.
+The sequence plays on every load of the home page, is skipped for people who ask for reduced motion, and any key, click or scroll jumps to the end.
 
 The carousel cuts each picture into vertical strips and lays them on the inside of a cylinder (`js/home.js`). Drag it, scroll sideways, or use the arrow keys. Without JavaScript it is a plain row of pictures.
 
