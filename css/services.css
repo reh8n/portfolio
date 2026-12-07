@@ -1,0 +1,207 @@
+/*
+ * Services page: two panels (Services, Quote) that a small crew of agent cursors builds on load.
+ * The markup is always the finished page. js/services.js only hides parts of it with
+ * opacity, transforms and clip-paths for a few seconds and then clears them, so the
+ * layout never moves at the end.
+ */
+
+.sv {
+  flex: 1;
+  width: 100%;
+  --sv-gap: clamp(10px, 1.2vw, 16px);
+  --sv-edge: clamp(10px, 1.6vw, 24px);
+  --sv-r: clamp(22px, 2.2vw, 32px);
+  --sv-panel: color-mix(in srgb, var(--pill) 52%, var(--bg));
+  --sv-card: var(--bg);
+}
+[data-theme="dark"] .sv { --sv-panel: color-mix(in srgb, var(--pill) 70%, var(--bg)); --sv-card: color-mix(in srgb, var(--pill) 40%, var(--bg)); }
+
+/* ---------- the two panels ---------- */
+
+.sv-board {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sv-gap);
+  max-width: 1680px;
+  margin: 0 auto;
+  padding: calc(var(--nav-top) + var(--nav-h) + var(--sv-gap)) var(--sv-edge) 0;
+}
+
+.sv-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: calc(100svh - var(--nav-top) - var(--nav-h) - 2 * var(--sv-gap));
+  padding: clamp(20px, 2.4vw, 36px) clamp(14px, 2vw, 32px) clamp(14px, 2vw, 28px);
+  border-radius: var(--sv-r);
+  background: var(--sv-panel);
+}
+
+.sv-title {
+  align-self: center;
+  margin: 0 0 clamp(14px, 2.2vh, 28px);
+  font-weight: 700;
+  font-size: clamp(44px, min(5.6vw, 8.4vh), 88px);
+  line-height: .95;
+  letter-spacing: -.045em;
+  text-align: center;
+}
+
+/* ---------- Services: one card per service, each opens in place ---------- */
+
+.sv-list { display: grid; gap: clamp(8px, 1vh, 12px); align-content: start; flex: 1; }
+
+.sv-item {
+  scroll-margin-top: calc(var(--nav-top) + var(--nav-h) + 20px);
+  padding: clamp(14px, 1.9vh, 20px) clamp(16px, 1.6vw, 24px);
+  border-radius: calc(var(--sv-r) - 8px);
+  background: var(--sv-card);
+  transition: box-shadow .3s;
+}
+.sv-item:has(.sv-row:hover) { box-shadow: 0 0 0 1.5px var(--line); }
+
+.sv-head { font-size: inherit; }
+.sv-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.sv-num { flex: none; color: var(--faint); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: .08em; }
+.sv-name { flex: 1; min-width: 0; font-weight: 700; font-size: clamp(21px, 1.85vw, 28px); line-height: 1.12; letter-spacing: -.03em; }
+.sv-plus {
+  position: relative;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--sv-panel);
+  transition: background-color .25s, transform .45s var(--spring);
+}
+.sv-plus::before, .sv-plus::after { content: ""; position: absolute; left: 50%; top: 50%; width: 13px; height: 2px; margin: -1px 0 0 -6.5px; border-radius: 2px; background: var(--ink); transition: transform .45s var(--spring), background-color .25s; }
+.sv-plus::after { transform: rotate(90deg); }
+.sv-row:hover .sv-plus { background: var(--ink); }
+.sv-row:hover .sv-plus::before, .sv-row:hover .sv-plus::after { background: var(--on-ink); }
+.sv-row[aria-expanded="true"] .sv-plus { transform: rotate(45deg); }
+
+.sv-sum { margin-top: 6px; max-width: 64ch; color: var(--ink-2); font-size: clamp(15px, 1.1vw, 16.5px); line-height: 1.5; text-wrap: pretty; }
+
+/* Without the script every card is open, so nothing is out of reach. */
+.sv-more-in { display: grid; gap: 16px; }
+.sv-more-in > :first-child { margin-top: 16px; }   /* a margin, not padding, so a shut card closes all the way */
+.sv-more-in .ticks li { font-size: 15.5px; }
+.sv-more-in .proof a { background: var(--sv-panel); }
+.sv-more-in .proof a:hover { background: var(--ink); }
+
+.sv-toggles .sv-more { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows .5s var(--ease-out), visibility 0s .5s; }
+.sv-toggles .sv-more > .sv-more-in { min-height: 0; overflow: hidden; }
+.sv-toggles .sv-row[aria-expanded="true"] ~ .sv-more,
+.sv-toggles .sv-head:has([aria-expanded="true"]) ~ .sv-more { grid-template-rows: 1fr; visibility: visible; transition: grid-template-rows .5s var(--ease-out), visibility 0s; }
+
+/* ---------- Quote: a price line per service, then the way in ---------- */
+
+.sv-prices { display: grid; gap: 4px; padding: 6px clamp(4px, .8vw, 12px) 0; }
+.sv-line { display: flex; align-items: baseline; gap: 12px; padding: clamp(11px, 1.8vh, 18px) 0; border-bottom: 1.5px solid color-mix(in srgb, var(--ink) 10%, transparent); }
+.sv-line-name { font-weight: 600; font-size: clamp(17px, 1.45vw, 21px); letter-spacing: -.015em; line-height: 1.25; }
+.sv-dots { flex: 1; min-width: 16px; height: 0; border-bottom: 2px dotted color-mix(in srgb, var(--ink) 28%, transparent); transform-origin: 0 50%; }
+.sv-price { flex: none; color: var(--ink-2); font-weight: 500; font-size: clamp(15px, 1.2vw, 17.5px); white-space: nowrap; }
+
+.sv-ask { display: grid; gap: 16px; margin-top: auto; padding-top: clamp(24px, 4vh, 48px); }
+.sv-note { max-width: 40ch; justify-self: center; color: var(--muted); font-size: 15px; line-height: 1.5; text-align: center; text-wrap: balance; }
+.sv-reach {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-height: clamp(68px, 10vh, 92px);
+  padding: 0 28px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--on-ink);
+  font-weight: 700;
+  font-size: clamp(24px, 2.4vw, 36px);
+  letter-spacing: -.03em;
+  line-height: 1;
+  text-decoration: none;
+  transition: transform .35s var(--spring);
+}
+.sv-reach svg { width: .85em; height: .85em; stroke-width: 2.4; transition: transform .35s var(--ease-out); }
+.sv-reach:hover { transform: translateY(-3px); }
+.sv-reach:hover svg { transform: translateX(4px); }
+.sv-reach:active { transform: scale(.985); }
+
+/* ---------- How it goes ---------- */
+
+.sv-how { max-width: calc(var(--measure) + 2 * var(--gutter)); margin: 0 auto; padding: clamp(64px, 9vw, 120px) var(--gutter) clamp(72px, 10vw, 128px); }
+
+/* ---------- the crew: cursors, selections, carets ---------- */
+
+.sv-crew { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
+
+.sv-cursor { position: absolute; left: 0; top: 0; will-change: transform; }
+.sv-cursor svg { display: block; width: 22px; height: 22px; overflow: visible; transform-origin: 3px 2px; transition: transform .12s ease-out; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .22)); }
+.sv-cursor svg path { fill: var(--c); stroke: #fff; stroke-width: 1.6; stroke-linejoin: round; }
+.sv-cursor.is-down svg { transform: scale(.84); }
+.sv-tag {
+  position: absolute;
+  left: 15px;
+  top: 21px;
+  padding: 4px 9px 5px;
+  border-radius: 6px 999px 999px 999px;
+  background: var(--c);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: .01em;
+  white-space: nowrap;
+  box-shadow: 0 4px 10px -4px rgba(0, 0, 0, .35);
+}
+
+.sv-sel { position: absolute; left: 0; top: 0; border: 1.5px solid var(--c); border-radius: 3px; opacity: 0; }
+.sv-sel.is-soft { border-style: dashed; }
+.sv-sel i { position: absolute; width: 9px; height: 9px; border: 1.5px solid var(--c); border-radius: 2px; background: #fff; }
+.sv-sel i:nth-child(1) { left: -5px; top: -5px; }
+.sv-sel i:nth-child(2) { right: -5px; top: -5px; }
+.sv-sel i:nth-child(3) { left: -5px; bottom: -5px; }
+.sv-sel i:nth-child(4) { right: -5px; bottom: -5px; }
+.sv-sel b { position: absolute; left: 50%; top: calc(100% + 8px); transform: translateX(-50%); padding: 3px 7px; border-radius: 5px; background: var(--c); color: #fff; font-size: 11px; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sv-fill { position: absolute; left: 0; top: 0; background: color-mix(in srgb, var(--c) 9%, transparent); border-radius: 3px; opacity: 0; }
+
+.sv-caret { position: absolute; left: 0; top: 0; width: 2.5px; border-radius: 2px; background: var(--c); opacity: 0; }
+.sv-guide { position: absolute; left: 0; top: 0; width: 0; border-left: 1.5px solid var(--c); opacity: 0; }
+.sv-guide b { position: absolute; left: 8px; top: -2px; padding: 3px 7px; border-radius: 5px; background: var(--c); color: #fff; font-size: 11px; font-weight: 600; line-height: 1.2; white-space: nowrap; }
+.sv-ripple { position: absolute; left: 0; top: 0; overflow: hidden; border-radius: 999px; }
+.sv-ripple span { position: absolute; left: 0; top: 0; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; background: color-mix(in srgb, var(--on-ink) 34%, transparent); opacity: 0; }
+
+/* ---------- before the build ---------- */
+
+/* Hidden from the first paint so the finished page never flashes, but only when scripts run
+   (the head script puts .js on <html>) and only for a moment: if js/services.js has not taken
+   over after 2.6s, the panels show themselves anyway. */
+@media (prefers-reduced-motion: no-preference) {
+  .js .page-services:not(.sv-building):not(.sv-built) .sv-panel { opacity: 0; animation: sv-failsafe 1ms 2.6s forwards; }
+}
+@keyframes sv-failsafe { to { opacity: 1; } }
+/* While the crew works, the script sets transforms every frame; transitions would only lag behind. */
+.sv-building .sv-plus, .sv-building .sv-reach { transition: none; }
+
+/* ---------- smaller screens ---------- */
+
+@media (max-width: 820px) {
+  .sv-board { grid-template-columns: minmax(0, 1fr); }
+  .sv-panel { min-height: 0; }
+  .sv-ask { margin-top: 0; }
+}
+@media (max-width: 420px) {
+  .sv-line { flex-wrap: wrap; gap: 2px 10px; }
+  .sv-dots { display: none; }
+  .sv-price { flex-basis: 100%; }
+}
