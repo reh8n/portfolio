@@ -7,6 +7,9 @@
  * 2. Scroll: the hero's frame sticks while the portrait sinks away and the rows of type slide
  *    apart, then the About section rises over it. Transforms and opacity only.
  * 3. Life: the portrait leans a little toward the pointer; the About pictures drift with scroll.
+ * 4. Build: while the name flies, the agent cursors of js/agents.js lay the rows of wall text
+ *    (Copy from the left, Pricing from the right), Layout draws the portrait in with a
+ *    selection box, Polish slides it onto the centre line and sets the scroll hint down.
  */
 (function () {
   'use strict';
@@ -30,6 +33,16 @@
   var entering = !calm && !!stick.animate && window.scrollY < 40;
   if (entering) { body.classList.add('me-entering'); stick.style.filter = HOLD.filter; stick.style.opacity = HOLD.opacity; stick.style.transform = HOLD.transform; }
   body.classList.add('me-live');
+
+  // The cursors' build waits for the name to start flying (see the entrance below). Until then
+  // the rows, the portrait and the hint stay hidden by css/me.css; ag-built shows them.
+  var show = null;
+  if (entering && window.Agents) {
+    show = window.Agents.show({ manual: true, latest: 1500, plan: build, onFinish: function () { show = null; lastP = -1; schedule(); } });
+    if (show.done) show = null;
+  } else {
+    body.classList.add('ag-built');
+  }
 
   /* ---------- scroll ---------- */
 
@@ -63,29 +76,32 @@
     var q = clamp(p / 0.7);                  // the hero is cleared by about 70% of its run
     var fade = 1 - smooth(0.12, 1, q);
     var w = window.innerWidth;
+    // At the top everything is as written (no inline styles), so css/me.css can hide the
+    // rows, portrait and hint before the build without this undoing it.
     for (var i = 0; i < rows.length; i++) {
       var row = rows[i];
-      if (calm) { row.style.opacity = fade.toFixed(3); continue; }
+      if (calm) { row.style.opacity = q ? fade.toFixed(3) : ''; continue; }
       var dir = i % 2 ? 1 : -1;
       var x = dir * q * q * w * (0.34 + (i % 3) * 0.07);
       row.style.transform = q ? 'translate3d(' + x.toFixed(1) + 'px,0,0)' : '';
-      row.style.opacity = (1 - smooth(0.05, 0.9, q)).toFixed(3);
+      row.style.opacity = q ? (1 - smooth(0.05, 0.9, q)).toFixed(3) : '';
     }
     if (calm) {
-      portrait.style.opacity = fade.toFixed(3);
+      portrait.style.opacity = q ? fade.toFixed(3) : '';
     } else {
       var sink = smooth(0, 1, q);
       portrait.style.transform = q ? 'translate3d(0,' + (sink * 38).toFixed(2) + '%,0) scale(' + (1 - sink * 0.22).toFixed(4) + ')' : '';
-      portrait.style.opacity = (1 - smooth(0.35, 1, q)).toFixed(3);
+      portrait.style.opacity = q ? (1 - smooth(0.35, 1, q)).toFixed(3) : '';
     }
-    if (cue) cue.style.opacity = (1 - clamp(p * 8)).toFixed(3);
+    if (cue) cue.style.opacity = p ? (1 - clamp(p * 8)).toFixed(3) : '';
   }
 
   function frame() {
     queued = false;
     var y = window.scrollY;
     var p = clamp((y - start) / span);
-    if (p !== lastP) { paintHero(p); lastP = p; }
+    // While the cursors build the hero it is theirs; any scroll ends the build first.
+    if (p !== lastP && !show) { paintHero(p); lastP = p; }
 
     if (!calm) {
       for (var i = 0; i < pics.length; i++) {
@@ -139,6 +155,7 @@
   var fly = null;
 
   function bail() {
+    if (show) show.finish();
     clearHold();
     body.classList.remove('me-entering');
     if (fly) fly.remove();
@@ -179,6 +196,8 @@
     word.textContent = navName.textContent;
     fly.appendChild(word);
     body.appendChild(fly);
+    if (show && !skipped) show.start();
+    else if (show) show.finish();
 
     // From the nav's name to the middle of the screen, growing toward you.
     var from = navName.getBoundingClientRect();
@@ -209,4 +228,84 @@
     fly = null;
     body.classList.remove('me-entering');
   }).catch(bail);
+
+  /* ---------- the build (js/agents.js): times are ms from the start of the name's flight ---------- */
+
+  function build(s) {
+    var E = window.Agents.ease;
+    var vw = s.vw, vh = s.vh;
+    // Measure the hero as it will be, not as it is now (held a little larger while blurred).
+    var held = stick.style.transform;
+    stick.style.transform = 'none';
+    var rowBoxes = rows.map(function (r) { return s.box(r); });
+    var P = s.box(portrait);
+    var img = portrait.querySelector('img');
+    var C = cue ? s.box(cue) : null;
+    stick.style.transform = held;
+
+    // The layer follows the hero's own scale, so selections stay on what they select.
+    s.layer.style.transformOrigin = '50% 60%';
+    s.track(function () {
+      var m = getComputedStyle(stick).transform;
+      s.layer.style.transform = m && m !== 'none' ? m : '';
+    });
+
+    var copy = s.agent('Copy');
+    var pricing = s.agent('Pricing');
+    var layout = s.agent('Layout');
+    var polish = s.agent('Polish');
+
+    /* Copy lays the odd rows from the left, Pricing the even ones from the right. */
+    var shown = [];
+    rowBoxes.forEach(function (b, i) { if (b.y < vh && b.h) shown.push(i); });
+    var STEP = 85, DUR = 640, R0 = 960;
+    var firstL = true, firstR = true;
+    shown.forEach(function (i, k) {
+      var row = rows[i], b = rowBoxes[i];
+      var t0 = R0 + k * STEP;
+      var fromLeft = k % 2 === 0;
+      var a = fromLeft ? copy : pricing;
+      var y = Math.min(b.y + b.h * .55, vh - 30);
+      var x = fromLeft ? Math.max(18, vw * .04) : vw - Math.max(30, vw * .05);
+      if (fromLeft ? firstL : firstR) {
+        a.at(Math.max(0, t0 - 520), fromLeft ? s.offL : s.offR, y);
+        if (fromLeft) firstL = false; else firstR = false;
+      }
+      a.at(t0, x, y, { bend: .06 });
+      a.down(t0, t0 + 90);
+      s.touch(row);
+      s.track(function (t) {
+        var p = E.out(E.prog(t, t0, DUR)), cut = ((1 - p) * 100).toFixed(2) + '%';
+        row.style.clipPath = p >= 1 ? '' : fromLeft ? 'inset(-20% ' + cut + ' -20% 0)' : 'inset(-20% 0 -20% ' + cut + ')';
+      });
+    });
+    // Rows below the screen were never hidden for long; they are simply there.
+    var endRows = R0 + shown.length * STEP;
+    copy.hold(endRows + 60);
+    copy.leave(endRows + 120, endRows + 720, s.offL);
+    pricing.hold(endRows + 140);
+    pricing.leave(endRows + 200, endRows + 800, s.offR);
+
+    /* Layout draws the portrait in, a little out of line. */
+    var DX = -Math.min(44, P.w * .07);
+    var bottom = Math.min(P.y + P.h, vh) - 14;
+    layout.at(700, s.offL, P.y + P.h * .3);
+    s.marquee(portrait, layout, { box: P, radius: 0, from: { x: P.x, y: P.y }, to: { x: P.x + P.w, y: bottom }, t0: 1250, t1: 1980, keep: 420 });
+    layout.hold(2100);
+    layout.leave(2160, 2760, s.offL);
+
+    /* Polish slides it onto the centre line, then sets the scroll hint down. */
+    var face = { x: P.x + P.w / 2, y: P.y + P.h * .42 };
+    polish.at(1500, s.offR, face.y);
+    var n0 = 2250, n1 = 2700;
+    s.nudge(img, polish, { dx: DX, t0: n0, t1: n1, grab: face,
+      guide: { x: vw / 2, top: P.y - 10, height: Math.min(P.h, vh - P.y) + 10, label: 'centred' } });
+    var end = n1 + 300;
+    if (C && C.w) {
+      s.place(cue, polish, { box: C, t0: n1 + 380, t1: n1 + 800, keep: 380 });
+      end = n1 + 980;
+    }
+    polish.hold(end);
+    polish.leave(end + 80, end + 680, s.offR);
+  }
 })();

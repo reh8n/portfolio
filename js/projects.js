@@ -6,6 +6,14 @@
  * and a turn away from the viewer, written straight to its style. With loop on, offsets are
  * folded the shorter way round the ring, so card 8 sits just left of card 1.
  *
+ * Entrance: the agent cursors of js/agents.js build the first screen. Layout drags the cards
+ * in and lets go, so they glide on and settle; Copy types the caption, Pricing its line;
+ * Polish pops in the dots and sets the arrows down. pos is driven from the build's clock
+ * while it runs, and any input finishes it on the first card at once.
+ *
+ * The theme lamp swings with the carousel: every paint tells window.__lamp how far the
+ * cards just moved.
+ *
  * Without this file the page is a plain list of the eight projects (see projects.css).
  */
 (function () {
@@ -38,6 +46,9 @@
   var drag = null;
   var raf = 0;
   var opened = null;          // the open project, see openProject()
+  var lastPos = null;         // pos at the last paint, for the lamp
+  var quiet = false;          // a jump (skipping the build) is not a push
+  var show = null;            // the build, while it runs
 
   function mod(n) { return ((n % count) + count) % count; }
   /** n folded to the shorter way round the ring: -count/2 .. count/2. */
@@ -133,6 +144,12 @@
   /* ---------- paint ---------- */
 
   function paint() {
+    // The lamp swings the way the cards move: positive when they moved right.
+    if (lastPos !== null && window.__lamp && !quiet) {
+      var moved = fold(lastPos - pos) * pitch;
+      if (moved) window.__lamp.push(moved);
+    }
+    lastPos = pos;
     for (var i = 0; i < count; i++) {
       var d = data[i];
       var offset = fold(i - pos);
@@ -482,6 +499,7 @@
 
   var resizeTimer = 0;
   window.addEventListener('resize', function () {
+    if (show && show.playing) show.finish();     // the build measured the old size
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(function () { measure(); paint(); }, 80);
   });
@@ -492,14 +510,145 @@
   // An anchor jump would try to bring the slide into view; the page itself never scrolls.
   window.scrollTo(0, 0);
 
-  if (calm) {
-    pos = first;
-    paint();
-  } else {
-    // The entrance: the cards sweep in from the right and settle on the first one.
+  function sweep() {
+    // The cards sweep in from the right and settle on the first one.
     pos = first - 2.6;
     paint();
     stage.animate && stage.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, easing: 'ease-out' });
     settleTo(first);
+  }
+
+  if (calm) {
+    pos = first;
+    paint();
+  } else if (!window.Agents) {
+    sweep();
+  } else {
+    // Hidden (css: .cf-pre) until the build draws its first frame, in the same task.
+    carousel.classList.add('cf-pre');
+    quiet = true;
+    pos = first;
+    paint();
+    quiet = false;
+    show = window.Agents.show({
+      ignoreHash: true,           // a #project link is the carousel itself, in the first screen
+      plan: build,
+      onFinish: function (how) {
+        carousel.classList.remove('cf-pre');
+        if (how === 'off') { show = null; sweep(); return; }
+        // Land on the first card at once (a skip is a jump, not a push).
+        target = null;
+        quiet = true;
+        pos = first;
+        paint();
+        quiet = false;
+        show = null;
+      }
+    });
+  }
+
+  /* ---------- the build ---------- */
+
+  function build(s) {
+    var E = window.Agents.ease;
+    var vw = s.vw;
+    var sr = stage.getBoundingClientRect();
+    var cx = sr.left + sr.width / 2, cy = sr.top + sr.height / 2;
+    var cardH = cardW / RATIO;
+    var persp = cardW * 3;
+
+    // Measured while the page is in its finished state: first card in the middle.
+    var capName = caption.firstChild, capLine = caption.lastChild;
+    var nb = s.box(capName), ng = window.Agents.tighten(s.glyphs(capName), capName);
+    var lb = s.box(capLine), lg = s.glyphs(capLine);
+    var dotBoxes = dots.map(function (d) { return s.box(d); });
+    var pb = s.box(prev), xb = s.box(next);
+
+    /** Where a card's middle shows on screen when it sits `offset` cards from the centre. */
+    function screenX(offset) {
+      var ramp = Math.pow(Math.abs(offset), FALLOFF);
+      return cx + offset * pitch * persp / (persp + DEPTH * cardW * ramp);
+    }
+
+    // Layout grabs a card on the right, drags the row in, and lets go; the row glides on.
+    var shrink = persp / (persp + DEPTH * cardW);
+    var dragPx = Math.min(vw * .4, pitch * shrink * 1.1);
+    var D = dragPx / (pitch * shrink);         // cards dragged
+    var R = 1.2;                               // cards still to glide after the throw
+    var pos0 = first - D - R;
+    var T0 = 560, T1 = 1160;
+    var tau = 300 * R / D;                     // the glide leaves at the speed of the drag
+    function posAt(t) {
+      if (t <= T0) return pos0;
+      if (t <= T1) { var p = (t - T0) / (T1 - T0); return pos0 + D * p * p; }
+      return first - R * Math.exp(-(t - T1) / tau);
+    }
+    var grabOffset = Math.min(.9, (vw * .3) / (pitch * shrink));
+    var gi = Math.round(pos0 + grabOffset);    // the card under the cursor
+    var gy = cy + cardH * .12;
+    function onCard(t) { return { x: screenX(gi - posAt(t)), y: gy }; }
+
+    pos = pos0;
+    paint();
+    carousel.classList.remove('cf-pre');
+
+    s.touch(stage);
+    s.track(function (t) {
+      var p = E.prog(t, 0, 420);
+      stage.style.opacity = p >= 1 ? '' : E.out(p).toFixed(3);
+      var to = posAt(t);
+      if (to !== pos) { pos = to; paint(); }
+    });
+
+    var layout = s.agent('Layout');
+    var copy = s.agent('Copy');
+    var pricing = s.agent('Pricing');
+    var polish = s.agent('Polish');
+
+    var g0 = onCard(T0);
+    layout.at(0, s.offR, cy - cardH * .3);
+    layout.at(T0, g0.x, g0.y);
+    layout.down(T0, T1);
+    layout.path(T0, T1, onCard);
+    // After letting go the hand drifts on a little, then measures the card that landed.
+    var rel = onCard(T1);
+    layout.at(T1 + 260, rel.x - 50, rel.y + 30, { out: true });
+    var settleAt = T1 + tau * Math.log(R / .02);
+    var card = { x: cx - cardW / 2, y: cy - cardH / 2, w: cardW, h: cardH };
+    var m0 = Math.max(settleAt - 250, T1 + 700);
+    s.marquee(null, layout, { box: card, from: { x: card.x, y: card.y }, to: { x: card.x + card.w, y: card.y + card.h }, t0: m0, t1: m0 + 520, keep: 360 });
+    layout.hold(m0 + 640);
+    layout.leave(m0 + 700, m0 + 1300, s.offR);
+
+    // Copy types the caption once the row has slowed onto the first card.
+    var named = T1 + tau * Math.log(R / .45);
+    var n0 = Math.max(named + 60, 1500);
+    var typed = Math.min(Math.max(ng.steps.length * 34, 260), 620);
+    copy.at(Math.max(0, n0 - 700), s.offL, nb.y + nb.h / 2);
+    s.type(capName, copy, { box: nb, glyphs: ng, t0: n0, t1: n0 + typed, outline: true, tail: 380 });
+    copy.hold(n0 + typed + 120);
+    copy.leave(n0 + typed + 200, n0 + typed + 800, s.offL);
+
+    // Pricing streams in the line under it.
+    var l0 = n0 + typed - 60;
+    pricing.at(Math.max(0, l0 - 760), s.offR, lb.y + 40);
+    s.type(capLine, pricing, { box: lb, glyphs: lg, t0: l0, t1: l0 + Math.min(Math.max(lg.steps.length * 16, 200), 420), tail: 200 });
+    pricing.hold(l0 + 520);
+    pricing.leave(l0 + 600, l0 + 1200, s.offR);
+
+    // Polish pops the dots in, one by one, then sets the two arrows down.
+    var d0 = 900;
+    polish.at(0, s.offR, dotBoxes[0].y - 60);
+    polish.at(d0 - 80, dotBoxes[0].x + dotBoxes[0].w / 2, dotBoxes[0].y + dotBoxes[0].h * .7);
+    dots.forEach(function (d, i) {
+      var b = dotBoxes[i];
+      polish.at(d0 + i * 70, b.x + b.w / 2, b.y + b.h * .7, { bend: .06 });
+      s.pop(d, d0 + i * 70 + 20, 380);
+    });
+    var a0 = d0 + dots.length * 70 + 220;
+    s.place(prev, polish, { box: pb, t0: a0, t1: a0 + 400, keep: 360 });
+    s.place(next, polish, { box: xb, t0: a0 + 560, t1: a0 + 960, keep: 360 });
+    polish.hold(a0 + 1100);
+    polish.leave(a0 + 1180, a0 + 1780, s.offR);
   }
 })();

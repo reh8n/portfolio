@@ -128,6 +128,14 @@
 }
 @keyframes me-wake { from { filter: blur(22px); opacity: .5; transform: scale(1.04); } }
 
+/* The agent cursors (js/agents.js, started by js/me.js) lay the rows, draw the portrait and set
+   the hint down, so those wait hidden from the first paint until the build starts (ag-building)
+   or is not played (ag-built). If nothing takes over, they show by themselves after 2.6s. */
+@media (prefers-reduced-motion: no-preference) {
+  .js .page-me:not(.ag-building):not(.ag-built) :is(.me-row, .me-portrait, .me-cue) { opacity: 0; animation: me-failsafe 1ms 2.6s forwards; }
+}
+@keyframes me-failsafe { to { opacity: 1; } }
+
 /* ---------- about ---------- */
 
 .me-about {

@@ -31,6 +31,10 @@
 /* Waiting for the script: hidden for at most 3 seconds, then the list shows regardless. */
 .js .cf:not(.is-live) { animation: cf-wait 0s linear 3s backwards; }
 @keyframes cf-wait { from, to { visibility: hidden; } }
+/* The agent build (js/agents.js) is about to draw the first frame: the carousel waits hidden,
+   for at most 2.6 seconds. */
+.cf-pre .cf-stage, .cf-pre .cf-caption, .cf-pre .cf-controls { opacity: 0; animation: cf-failsafe 1ms 2.6s forwards; }
+@keyframes cf-failsafe { to { opacity: 1; } }
 .js .cf-title { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* ---------- the carousel ---------- */

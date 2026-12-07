@@ -175,7 +175,7 @@ const watch = (p) => { p.on('pageerror', (e) => errs.push(e.message)); p.on('con
   await p.waitForFunction(() => document.body.classList.contains('sv-built'), null, { timeout: 12000 });
   const box = () => p.evaluate(() => [...document.querySelectorAll('.sv-panel, .sv-panel h2, .sv-reach')].map((e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round).join(','); }).join('|'));
   const built = await box();
-  ok('services: no cursors left', await p.evaluate(() => document.querySelectorAll('[class*="sv-cursor"]').length === 0));
+  ok('services: no cursors left', await p.evaluate(() => document.querySelectorAll('.ag-layer, .ag-cursor').length === 0));
   await p.reload(); await p.waitForTimeout(700);
   ok('services: build runs again on reload', await p.evaluate(() => document.body.classList.contains('sv-building')));
   await p.keyboard.press('Shift'); await p.waitForTimeout(300);

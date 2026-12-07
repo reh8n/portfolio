@@ -1,0 +1,66 @@
+/*
+ * Agent cursors (js/agents.js): the labelled cursors, selections, carets and guides that
+ * build a page on load. Everything the engine draws lives in one fixed layer (.ag-layer)
+ * that is removed when the build ends. The page's own markup is the finished page the whole
+ * time; the engine only hides parts of it with opacity, transforms and clip-paths.
+ */
+
+/* The engine checks for this, so a missing stylesheet means no build instead of bare cursors. */
+:root { --ag-ready: 1; }
+
+/* ---------- before the build ---------- */
+
+/* Blocks a page marks with data-agent wait hidden from the first paint, so the finished page
+   never flashes before the crew starts. Only when scripts run (the head script puts .js on
+   <html>, and takes it off again after 4s if js/site.js never arrived) and only for a moment:
+   if js/agents.js has not taken over after 2.6s, everything shows itself anyway. The rule
+   stops matching the moment the build starts (.ag-building) or is skipped (.ag-built), and
+   transition: none keeps a .rise on the same element from easing in underneath. */
+@media (prefers-reduced-motion: no-preference) {
+  .js body:not(.ag-building):not(.ag-built) [data-agent] { opacity: 0; transition: none; animation: ag-failsafe 1ms 2.6s forwards; }
+}
+@keyframes ag-failsafe { to { opacity: 1; } }
+
+/* While the crew works, the script sets styles every frame; transitions would only lag behind. */
+.ag-building .ag-on { transition: none !important; }
+
+/* ---------- the layer ---------- */
+
+.ag-layer { position: fixed; inset: 0; z-index: 45; overflow: hidden; pointer-events: none; }
+
+.ag-cursor { position: absolute; left: 0; top: 0; will-change: transform; }
+.ag-cursor svg { display: block; width: 22px; height: 22px; overflow: visible; transform-origin: 3px 2px; transition: transform .12s ease-out; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .22)); }
+.ag-cursor svg path { fill: var(--c); stroke: #fff; stroke-width: 1.6; stroke-linejoin: round; }
+.ag-cursor.is-down svg { transform: scale(.84); }
+.ag-tag {
+  position: absolute;
+  left: 15px;
+  top: 21px;
+  padding: 4px 9px 5px;
+  border-radius: 6px 999px 999px 999px;
+  background: var(--c);
+  color: #fff;
+  font-family: var(--sans, sans-serif);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: .01em;
+  white-space: nowrap;
+  box-shadow: 0 4px 10px -4px rgba(0, 0, 0, .35);
+}
+
+/* A selection: outline, four corner handles and (optionally) a size label. */
+.ag-sel { position: absolute; left: 0; top: 0; border: 1.5px solid var(--c); border-radius: 3px; opacity: 0; }
+.ag-sel.is-soft { border-style: dashed; }
+.ag-sel i { position: absolute; width: 9px; height: 9px; border: 1.5px solid var(--c); border-radius: 2px; background: #fff; }
+.ag-sel i:nth-child(1) { left: -5px; top: -5px; }
+.ag-sel i:nth-child(2) { right: -5px; top: -5px; }
+.ag-sel i:nth-child(3) { left: -5px; bottom: -5px; }
+.ag-sel i:nth-child(4) { right: -5px; bottom: -5px; }
+.ag-sel b { position: absolute; left: 50%; top: calc(100% + 8px); transform: translateX(-50%); padding: 3px 7px; border-radius: 5px; background: var(--c); color: #fff; font-family: var(--sans, sans-serif); font-size: 11px; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.ag-caret { position: absolute; left: 0; top: 0; width: 2.5px; border-radius: 2px; background: var(--c); opacity: 0; }
+.ag-guide { position: absolute; left: 0; top: 0; width: 0; border-left: 1.5px solid var(--c); opacity: 0; }
+.ag-guide b { position: absolute; left: 8px; top: -2px; padding: 3px 7px; border-radius: 5px; background: var(--c); color: #fff; font-family: var(--sans, sans-serif); font-size: 11px; font-weight: 600; line-height: 1.2; white-space: nowrap; }
+.ag-ripple { position: absolute; left: 0; top: 0; overflow: hidden; }
+.ag-ripple span { position: absolute; left: 0; top: 0; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; background: color-mix(in srgb, currentColor 34%, transparent); opacity: 0; }

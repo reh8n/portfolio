@@ -1,5 +1,6 @@
 /*
  * Services page: two panels (Services, Quote) that a small crew of agent cursors builds on load.
+ * The cursors and helpers are styled in css/agents.css (the shared engine, js/agents.js).
  * The markup is always the finished page. js/services.js only hides parts of it with
  * opacity, transforms and clip-paths for a few seconds and then clears them, so the
  * layout never moves at the end.
@@ -141,51 +142,12 @@
 
 .sv-how { max-width: calc(var(--measure) + 2 * var(--gutter)); margin: 0 auto; padding: clamp(64px, 9vw, 120px) var(--gutter) clamp(72px, 10vw, 128px); }
 
-/* ---------- the crew: cursors, selections, carets ---------- */
-
-.sv-crew { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
-
-.sv-cursor { position: absolute; left: 0; top: 0; will-change: transform; }
-.sv-cursor svg { display: block; width: 22px; height: 22px; overflow: visible; transform-origin: 3px 2px; transition: transform .12s ease-out; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .22)); }
-.sv-cursor svg path { fill: var(--c); stroke: #fff; stroke-width: 1.6; stroke-linejoin: round; }
-.sv-cursor.is-down svg { transform: scale(.84); }
-.sv-tag {
-  position: absolute;
-  left: 15px;
-  top: 21px;
-  padding: 4px 9px 5px;
-  border-radius: 6px 999px 999px 999px;
-  background: var(--c);
-  color: #fff;
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1;
-  letter-spacing: .01em;
-  white-space: nowrap;
-  box-shadow: 0 4px 10px -4px rgba(0, 0, 0, .35);
-}
-
-.sv-sel { position: absolute; left: 0; top: 0; border: 1.5px solid var(--c); border-radius: 3px; opacity: 0; }
-.sv-sel.is-soft { border-style: dashed; }
-.sv-sel i { position: absolute; width: 9px; height: 9px; border: 1.5px solid var(--c); border-radius: 2px; background: #fff; }
-.sv-sel i:nth-child(1) { left: -5px; top: -5px; }
-.sv-sel i:nth-child(2) { right: -5px; top: -5px; }
-.sv-sel i:nth-child(3) { left: -5px; bottom: -5px; }
-.sv-sel i:nth-child(4) { right: -5px; bottom: -5px; }
-.sv-sel b { position: absolute; left: 50%; top: calc(100% + 8px); transform: translateX(-50%); padding: 3px 7px; border-radius: 5px; background: var(--c); color: #fff; font-size: 11px; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.sv-fill { position: absolute; left: 0; top: 0; background: color-mix(in srgb, var(--c) 9%, transparent); border-radius: 3px; opacity: 0; }
-
-.sv-caret { position: absolute; left: 0; top: 0; width: 2.5px; border-radius: 2px; background: var(--c); opacity: 0; }
-.sv-guide { position: absolute; left: 0; top: 0; width: 0; border-left: 1.5px solid var(--c); opacity: 0; }
-.sv-guide b { position: absolute; left: 8px; top: -2px; padding: 3px 7px; border-radius: 5px; background: var(--c); color: #fff; font-size: 11px; font-weight: 600; line-height: 1.2; white-space: nowrap; }
-.sv-ripple { position: absolute; left: 0; top: 0; overflow: hidden; border-radius: 999px; }
-.sv-ripple span { position: absolute; left: 0; top: 0; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; background: color-mix(in srgb, var(--on-ink) 34%, transparent); opacity: 0; }
-
 /* ---------- before the build ---------- */
 
 /* Hidden from the first paint so the finished page never flashes, but only when scripts run
    (the head script puts .js on <html>) and only for a moment: if js/services.js has not taken
-   over after 2.6s, the panels show themselves anyway. */
+   over after 2.6s, the panels show themselves anyway. The engine toggles sv-building / sv-built
+   together with its own ag-building / ag-built. */
 @media (prefers-reduced-motion: no-preference) {
   .js .page-services:not(.sv-building):not(.sv-built) .sv-panel { opacity: 0; animation: sv-failsafe 1ms 2.6s forwards; }
 }

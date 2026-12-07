@@ -2,28 +2,29 @@
 title: Prospector, by Rehan Ali
 description: Prospector finds local businesses with a missing or broken website, verifies what is actually wrong, and drafts a message quoting only what it checked. Open source, MIT.
 page: projects
-css: css/case.css
+css: css/agents.css, css/case.css
+js: js/agents.js
 image: img/prospector/hero.webp
 -->
 <main class="case" id="main">
   <section class="section-hero">
     <div class="hero-bg-gradient"></div>
     <div class="wrap">
-      <a class="back" href="projects.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>All projects</a>
-      <p class="eyebrow">Open source · MIT</p>
-      <h1>Prospector</h1>
-      <p class="tagline">Finds local businesses with no website, or one I can prove is broken.</p>
-      <ul class="tags">
+      <a class="back" href="projects.html" data-agent="place" data-agent-by="Polish"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>All projects</a>
+      <p class="eyebrow" data-agent="type" data-agent-by="Pricing">Open source · MIT</p>
+      <h1 data-agent="type">Prospector</h1>
+      <p class="tagline" data-agent="copy" data-agent-by="Copy">Finds local businesses with no website, or one I can prove is broken.</p>
+      <ul class="tags" data-agent="pops">
         <li>Python</li><li>SQLite</li><li>Playwright</li><li>Google Places API</li>
         <li>libphonenumber</li><li>OpenAI and Anthropic APIs</li><li>Go</li><li>HTML, CSS, JS</li>
       </ul>
-      <a class="btn" href="https://github.com/reh8n/prospector" target="_blank" rel="noopener noreferrer">
+      <a class="btn" data-agent="place" data-agent-click href="https://github.com/reh8n/prospector" target="_blank" rel="noopener noreferrer">
         View on GitHub
         <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 9 9 3M4.2 3H9v4.8"/></svg>
       </a>
 
       <figure class="hero-figure">
-        <div class="frame">
+        <div class="frame" data-agent="panel">
           <img src="img/prospector/hero.webp" width="1600" height="1000" alt="Prospector, an open source tool that finds local businesses with a missing or broken website" fetchpriority="high" decoding="async">
         </div>
       </figure>
