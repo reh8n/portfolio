@@ -198,7 +198,10 @@
     rope = {
       tug: function () { extra = 13; shove(N, 0, 240); wake(); },
       push: function (px) {
-        var v = Math.max(-40, Math.min(40, px)) * 9;
+        // A nudge, not a gale: a long drag swings the bulb a few pixels, and no further once it is moving.
+        var speed = (pts[N].x - pts[N].px) / STEP;
+        var v = Math.max(-30, Math.min(30, px)) * 0.16;
+        if (Math.abs(speed + v) > 70) return;
         for (var i = 1; i <= N; i++) shove(i, v * i / N, 0);
         wake();
       }
