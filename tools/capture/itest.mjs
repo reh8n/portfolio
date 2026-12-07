@@ -81,7 +81,10 @@ const watch = (p) => { p.on('pageerror', (e) => errs.push(e.message)); p.on('con
   const c2 = await b.newContext({ viewport: { width: 1440, height: 900 }, javaScriptEnabled: false });
   const q = await c2.newPage(); await q.goto(U); await q.screenshot({ path: 't/nojs.png' });
   ok('no js: name and tiles visible', await q.isVisible('.nav-name') && await q.isVisible('.tile img'));
-  await q.goto(U + 'projects.html'); ok('no js: content visible', await q.evaluate(() => getComputedStyle(document.querySelector('.rise')).opacity === '1'));
+  await q.goto(U + 'experience.html'); ok('no js: content visible', await q.evaluate(() => getComputedStyle(document.querySelector('.rise')).opacity === '1'));
+  await q.goto(U + 'projects.html'); ok('no js: all eight projects listed', (await q.locator('.cf-name:visible').count()) === 8 && (await q.locator('.cf-link:visible').count()) >= 7);
+  await q.goto(U + 'services.html'); ok('no js: services and prices visible', await q.isVisible('.sv-panel') && (await q.locator('.sv-panel:visible').count()) === 2);
+  await q.goto(U + 'me.html'); ok('no js: portrait and about visible', await q.isVisible('h1') && await q.evaluate(() => getComputedStyle(document.querySelector('.me-stick')).filter === 'none'));
   await c2.close();
 }
 // 5. contact form
@@ -122,8 +125,14 @@ const watch = (p) => { p.on('pageerror', (e) => errs.push(e.message)); p.on('con
   await q.route('**/js/*.js', (r) => r.abort());
   await q.goto(U); await q.waitForTimeout(4600);
   ok('scripts blocked: home revealed', await q.evaluate(() => !document.documentElement.classList.contains('intro-pending') && getComputedStyle(document.querySelector('.nav-name')).visibility === 'visible'));
-  await q.goto(U + 'projects.html'); await q.waitForTimeout(4600);
+  await q.goto(U + 'experience.html'); await q.waitForTimeout(4600);
   ok('scripts blocked: content revealed', await q.evaluate(() => getComputedStyle(document.querySelector('.rise')).opacity === '1'));
+  await q.goto(U + 'projects.html'); await q.waitForTimeout(4600);
+  ok('scripts blocked: projects listed', (await q.locator('.cf-name:visible').count()) === 8);
+  await q.goto(U + 'services.html'); await q.waitForTimeout(4600);
+  ok('scripts blocked: services shown', await q.evaluate(() => getComputedStyle(document.querySelector('.sv-panel')).opacity === '1'));
+  await q.goto(U + 'me.html'); await q.waitForTimeout(4600);
+  ok('scripts blocked: me hero sharp', await q.evaluate(() => getComputedStyle(document.querySelector('.me-stick')).filter === 'none'));
   await c2.close();
   const c3 = await b.newContext({ viewport: { width: 1440, height: 900 } });
   const r = await c3.newPage(); watch(r);
@@ -143,6 +152,44 @@ const watch = (p) => { p.on('pageerror', (e) => errs.push(e.message)); p.on('con
   await r.goto(U + 'lively.html'); await r.waitForTimeout(400);
   ok('case eyebrow size', await r.evaluate(() => getComputedStyle(document.querySelector('.case .eyebrow')).fontSize) === '12.5px');
   await c3.close();
+}
+// 8. projects coverflow, services build, me entrance
+{
+  const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } });
+  const p = await ctx.newPage(); watch(p);
+  await p.goto(U + 'projects.html#lively'); await p.waitForTimeout(1800);
+  ok('projects: carousel live', await p.evaluate(() => !!document.querySelector('.is-live') && document.querySelectorAll('.cf-dot').length === 8));
+  ok('projects: hash picks the project', (await p.textContent('.cf-caption')).includes('Lively'));
+  await p.keyboard.press('ArrowRight'); await p.waitForTimeout(900);
+  ok('projects: arrow moves on', (await p.textContent('.cf-caption')).includes('GFS Senior Jackets'));
+  await p.mouse.move(720, 400); await p.mouse.down(); await p.mouse.move(520, 402, { steps: 8 }); await p.mouse.up(); await p.waitForTimeout(1200);
+  ok('projects: drag does not open', !(await p.isVisible('.cf-dialog')));
+  await p.mouse.click(720, 400); await p.waitForTimeout(1200);
+  ok('projects: click opens the centre card', await p.isVisible('.cf-dialog'));
+  await p.keyboard.press('Escape'); await p.waitForTimeout(1200);
+  ok('projects: escape closes', !(await p.isVisible('.cf-dialog')));
+  ok('projects: fits one screen', await p.evaluate(() => document.documentElement.scrollHeight <= innerHeight && document.documentElement.scrollWidth <= innerWidth));
+
+  await p.goto(U + 'services.html'); await p.waitForTimeout(700);
+  ok('services: build running', await p.evaluate(() => document.body.classList.contains('sv-building')));
+  await p.waitForFunction(() => document.body.classList.contains('sv-built'), null, { timeout: 12000 });
+  const box = () => p.evaluate(() => [...document.querySelectorAll('.sv-panel, .sv-panel h2, .sv-reach')].map((e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round).join(','); }).join('|'));
+  const built = await box();
+  ok('services: no cursors left', await p.evaluate(() => document.querySelectorAll('[class*="sv-cursor"]').length === 0));
+  await p.reload(); await p.waitForTimeout(700);
+  ok('services: build runs again on reload', await p.evaluate(() => document.body.classList.contains('sv-building')));
+  await p.keyboard.press('Shift'); await p.waitForTimeout(300);
+  ok('services: a key skips to the same layout', await p.evaluate(() => document.body.classList.contains('sv-built')) && (await box()) === built);
+  ok('services: reach out goes to contact', (await p.getAttribute('.sv-reach', 'href')) === 'contact.html');
+
+  await p.goto(U + 'me.html'); await p.waitForTimeout(400);
+  ok('me: entrance running', await p.evaluate(() => document.body.classList.contains('me-entering')));
+  await p.waitForFunction(() => !document.body.classList.contains('me-entering'), null, { timeout: 8000 });
+  await p.waitForTimeout(300);
+  ok('me: hero sharp, nav name kept', await p.evaluate(() => getComputedStyle(document.querySelector('.me-stick')).filter === 'none' && getComputedStyle(document.querySelector('.nav-name')).visibility === 'visible'));
+  await p.mouse.wheel(0, 2400); await p.waitForTimeout(900);
+  ok('me: about readable after scroll', await p.evaluate(() => { const r = document.querySelector('h1').getBoundingClientRect(); return r.bottom < innerHeight + 2000 && document.documentElement.scrollWidth <= innerWidth; }));
+  await ctx.close();
 }
 console.log('errors:', errs);
 await b.close();

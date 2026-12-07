@@ -152,11 +152,11 @@
 .cf-scrim {
   position: absolute;
   inset: 0;
-  background: color-mix(in srgb, var(--bg) 64%, transparent);
+  background: color-mix(in srgb, var(--bg) 80%, transparent);
   -webkit-backdrop-filter: blur(20px) saturate(1.1);
   backdrop-filter: blur(20px) saturate(1.1);
 }
-[data-theme="dark"] .cf-scrim { background: color-mix(in srgb, var(--bg) 74%, transparent); }
+[data-theme="dark"] .cf-scrim { background: color-mix(in srgb, var(--bg) 84%, transparent); }
 .cf-sheet {
   position: absolute;
   inset: 0;
