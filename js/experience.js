@@ -6,12 +6,16 @@
  * and 3. Every frame each card's distance from pos becomes a place on a double helix (the
  * maths of the Framer "DNA carousel": a sine wave up and down, alternate cards on opposite
  * strands, a cosine pushing cards back in depth and turning them), and the date line slides
- * so the current role's date sits in the middle. The roles run oldest to newest, left to right,
- * and the ring wraps round as in the original: past the newest role come the oldest again, with
- * a break in the date line where the years start over.
+ * so the current role's date sits in the middle. The roles run newest to oldest, left to right,
+ * in the order the page lists them. The row has two ends and does not wrap: the page opens on the
+ * newest role, and past either end a drag meets rubber-band resistance and springs back.
  *
  * Motion: a drag moves pos directly; on release it coasts (inertia) and then snaps to the
  * nearest role. Each frame the lamp is told how far the cards just moved, so it swings.
+ *
+ * The open role: the big picture flies from the card and back onto it. The flight is worked out
+ * from the card's real on-screen shape (its turn and squash on the helix included), and a copy of
+ * the card's face fades in over the picture as it lands, so the hand-over to the card is seamless.
  *
  * There is no entrance of its own: the first screen is in its final state as soon as this file
  * runs (the page-to-page slide on <main> in site.css is the only entrance).
@@ -26,10 +30,11 @@
   var carousel = first && first.querySelector('.xp-carousel');
   var track = carousel && carousel.querySelector('.xp-track');
   if (!track) return;
-  // The page lists roles newest first; the carousel runs oldest to newest, left to right.
-  var slides = [].slice.call(track.querySelectorAll('.xp-slide')).reverse();
+  // Newest first, as the page lists them: role 0 is the newest and sits at the left end.
+  var slides = [].slice.call(track.querySelectorAll('.xp-slide'));
   var count = slides.length;
   if (!count) return;
+  var LAST = count - 1;
 
   var calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -48,7 +53,7 @@
   var k = 1;                  // card scale against the original 220 x 300
   var lift = 1;               // the helix's height against the original (measure)
   var cardW = 0, cardH = 0, step = 0, tickGap = 180;
-  var pos = count - 1;        // starts on the newest role
+  var pos = 0;                // starts on the newest role
   var vel = 0;                // cards per second
   var target = null;          // a role picked by click, key or date; null means snap to nearest
   var current = -1;
@@ -58,9 +63,22 @@
   var opened = null;
 
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
-  function mod(n) { return ((n % count) + count) % count; }
-  /** n folded to the shorter way round the ring: -count/2 .. count/2. */
-  function fold(n) { n = mod(n); return n > count / 2 ? n - count : n; }
+  /** A role index kept inside the row. */
+  function inRow(n) { return clamp(n, 0, LAST); }
+  /** Past an end the row gives a little, less and less: at most about half a card. */
+  function band(p) {
+    var over = p < 0 ? p : p > LAST ? p - LAST : 0;
+    if (!over) return p;
+    var give = over / (1 + Math.abs(over) * 1.8) * 0.9;
+    return (over < 0 ? 0 : LAST) + give;
+  }
+  /** The pull that band() turns into p, so a grab during the spring-back does not jump. */
+  function unband(p) {
+    var g = p < 0 ? p : p > LAST ? p - LAST : 0;
+    if (!g) return p;
+    var o = Math.abs(g) / Math.max(0.9 - 1.8 * Math.abs(g), 0.05);
+    return (g < 0 ? -o : LAST + o);
+  }
   function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
 
   /* ---------- build ---------- */
@@ -69,7 +87,6 @@
   stage.className = 'xp-stage';
   carousel.insertBefore(stage, track);
   stage.appendChild(track);
-  slides.forEach(function (slide) { track.appendChild(slide); });   // oldest first in the DOM too
 
   var live = document.createElement('p');
   live.className = 'sr-only';
@@ -217,7 +234,7 @@
   function paint() {
     for (var i = 0; i < count; i++) {
       var d = data[i];
-      var distance = fold(i - pos);
+      var distance = i - pos;
       var c = place(distance, i, lift);
       var ad = c.ad, active = c.active, fade = c.fade;
       var show = fade > 0.001;
@@ -255,7 +272,7 @@
     }
     lastPainted = pos;
 
-    var now = mod(Math.round(pos));
+    var now = inRow(Math.round(pos));
     if (now !== current) setCurrent(now);
   }
 
@@ -271,7 +288,7 @@
       d.slide.classList.toggle('is-current', on);
       if (on) d.slide.removeAttribute('aria-hidden'); else d.slide.setAttribute('aria-hidden', 'true');
       d.tick.tabIndex = on ? 0 : -1;
-      d.tickItem.classList.toggle('is-past', j < i);   // the line is dark from the first role up to this one
+      d.tickItem.classList.toggle('is-past', j < i);   // the line is dark from the newest role up to this one
       if (on) d.tick.setAttribute('aria-current', 'true'); else d.tick.removeAttribute('aria-current');
     });
     live.textContent = data[i].name + ', ' + data[i].where + ', ' + data[i].when;
@@ -290,17 +307,21 @@
     if (target === null && Math.abs(vel) > 1e-4) {
       pos += vel * dt;
       vel *= Math.pow(INERTIA, dt * 60);
+      // Past an end a throw is braked hard, then springs back below.
+      var out = pos < 0 ? -pos : pos > LAST ? pos - LAST : 0;
+      if (out > 0) {
+        vel *= Math.pow(0.6, dt * 60);
+        if (out > 0.4) { pos = pos < 0 ? -0.4 : LAST + 0.4; vel = 0; }
+      }
     }
     var settled = false;
     if (target !== null || Math.abs(vel) < 0.025) {
-      var goal = target !== null ? target : Math.round(pos);
+      var goal = target !== null ? target : inRow(Math.round(pos));
       var diff = goal - pos;
       pos += diff * (1 - Math.exp(-SNAP * 60 * dt));
       if (Math.abs(diff) < 5e-4) { pos = goal; vel = 0; target = null; settled = true; }
     }
     paint();
-    // Keep pos small so it never loses precision after a lot of spinning.
-    if (settled) { pos = mod(pos); lastPainted = pos; }
     if (!settled) raf = requestAnimationFrame(frame);
   }
 
@@ -310,26 +331,24 @@
     raf = requestAnimationFrame(frame);
   }
 
-  /** Settle on a position (any number; the ring wraps). */
+  /** Settle on a role; the row stops at both ends. */
   function settleTo(t) {
     vel = 0;
-    if (calm) { target = null; pos = mod(Math.round(t)); lastPainted = null; paint(); return; }
+    t = inRow(Math.round(t));
+    if (calm) { target = null; pos = t; lastPainted = null; paint(); return; }
     target = t;
     run();
   }
 
-  /** Role i to the middle, the shorter way round. */
-  function goTo(i) {
-    var from = target !== null ? target : pos;
-    settleTo(from + fold(i - from));
-  }
+  /** Role i to the middle. */
+  function goTo(i) { settleTo(i); }
 
   function nudge(n) { settleTo((target !== null ? target : Math.round(pos)) + n); }
 
   /** Stop at once on the nearest role (before the dialog measures a card). */
   function land() {
     if (raf) { cancelAnimationFrame(raf); raf = 0; }
-    pos = mod(Math.round(target !== null ? target : pos));
+    pos = inRow(Math.round(target !== null ? target : pos));
     lastPainted = pos;
     target = null;
     vel = 0;
@@ -351,7 +370,7 @@
       if (Math.abs(e.clientY - drag.startY) > Math.abs(dx)) { drag = null; return; }   // a vertical swipe scrolls the page
       drag.moved = true;
       drag.startX = e.clientX;          // no jump when the drag kicks in
-      drag.startPos = pos;
+      drag.startPos = unband(pos);
       drag.lastX = e.clientX;
       drag.lastT = e.timeStamp;
       target = null;
@@ -361,9 +380,11 @@
       dx = 0;
     }
     var travel = (cardW + GAP * k);
-    pos = drag.startPos - dx / travel * SENSITIVITY;
+    drag.raw = drag.startPos - dx / travel * SENSITIVITY;
+    pos = band(drag.raw);
     var dt = Math.max(e.timeStamp - drag.lastT, 1) / 1000;
     var v = -((e.clientX - drag.lastX) / travel) / dt * SENSITIVITY;
+    if (pos !== drag.raw) v *= 0.3;    // pulling past an end throws little
     drag.v = drag.v * 0.72 + v * 0.28;
     drag.lastX = e.clientX;
     drag.lastT = e.timeStamp;
@@ -404,7 +425,7 @@
     if (raf) { cancelAnimationFrame(raf); raf = 0; }
     target = null;
     vel = 0;
-    pos += e.deltaX / (cardW + GAP * k);
+    pos = clamp(pos + e.deltaX / (cardW + GAP * k), -0.3, LAST + 0.3);
     paint();
     clearTimeout(wheelRest);
     wheelRest = setTimeout(function () { settleTo(Math.round(pos)); }, 120);
@@ -412,7 +433,7 @@
 
   /** A side card comes to the middle; the middle card opens. */
   function activate(i) {
-    if (i === current && Math.abs(fold(pos - i)) < 0.25) openRole(i);
+    if (i === current && Math.abs(pos - i) < 0.25) openRole(i);
     else goTo(i);
   }
 
@@ -432,7 +453,7 @@
     if (e.key === 'Home' || e.key === 'End') {
       if (!carousel.contains(e.target)) return;
       e.preventDefault();
-      goTo(e.key === 'Home' ? 0 : count - 1);
+      goTo(e.key === 'Home' ? 0 : LAST);
       return;
     }
     if (e.key === 'Enter' || e.key === ' ') {
@@ -454,7 +475,7 @@
     '<div class="xp-scrim"></div>' +
     '<div class="xp-sheet">' +
       '<div class="xp-panel">' +
-        '<div class="xp-shot"><img alt=""></div>' +
+        '<div class="xp-shot"><img alt=""><div class="xp-face" aria-hidden="true"></div></div>' +
         '<div class="xp-info"></div>' +
       '</div>' +
     '</div>' +
@@ -473,15 +494,58 @@
 
   var FLY = 620;
   var EASE = 'cubic-bezier(.2,.9,.25,1)';
+  var face = shot.querySelector('.xp-face');
 
-  /** The move that puts the big picture over the card on screen, as a transform. */
-  function fromCard(card) {
-    var a = card.getBoundingClientRect();
-    var b = shot.getBoundingClientRect();
-    var s = Math.min(a.width / b.width, a.height / b.height);
-    var x = a.left + (a.width - b.width * s) / 2 - b.left;
-    var y = a.top + (a.height - b.height * s) / 2 - b.top;
-    return 'translate(' + x.toFixed(2) + 'px,' + y.toFixed(2) + 'px) scale(' + s.toFixed(4) + ')';
+  function flat(m) { return new DOMMatrix([m.a, m.b, m.c, m.d, m.e, m.f]); }
+  function css(m) { return 'matrix(' + [m.a, m.b, m.c, m.d, m.e, m.f].map(function (v) { return +v.toFixed(5); }).join(',') + ')'; }
+
+  /**
+   * The transform that lays the big picture exactly over card d on screen: the card's place on
+   * the helix, its turn (drawn flat, so a turn about the upright axis squashes it) and any hover
+   * lift. Also the picture's corner radius at that size, so the corners match the card's.
+   */
+  function onCard(d) {
+    var slideM = flat(new DOMMatrix(getComputedStyle(d.slide).transform));
+    var cardT = getComputedStyle(d.card).transform;
+    var A = cardT && cardT !== 'none' ? slideM.multiply(flat(new DOMMatrix(cardT))) : slideM;
+    var t = track.getBoundingClientRect();
+    var cw = d.slide.offsetWidth, ch = d.slide.offsetHeight;
+    var L = shot.getBoundingClientRect();           // the picture at rest: no transform on it now
+    var bw = shot.offsetWidth, bh = shot.offsetHeight;
+    // .xp-slide sits at left: 50%, top: 50% of the track and turns about its own middle.
+    var m = new DOMMatrix()
+      .translate(t.left + t.width / 2 + cw / 2 - L.left, t.top + t.height / 2 + ch / 2 - L.top)
+      .multiply(A)
+      .translate(-cw / 2, -ch / 2)
+      .scale(cw / bw, ch / bh);
+    var r = parseFloat(getComputedStyle(d.card).borderTopLeftRadius) || 0;
+    return { transform: css(m), radius: (r * bw / cw).toFixed(2) + 'px / ' + (r * bh / ch).toFixed(2) + 'px', shadow: getComputedStyle(d.card).boxShadow, bw: bw, bh: bh, cw: cw, ch: ch };
+  }
+
+  /** A copy of the card's face (picture, fade, words) laid over the picture, at card size. */
+  function dressFace(d, at) {
+    face.innerHTML = '';
+    var copy = d.card.cloneNode(true);
+    ['role', 'tabindex', 'aria-label', 'id'].forEach(function (a) { copy.removeAttribute(a); });
+    [].forEach.call(copy.querySelectorAll('[id]'), function (el) { el.removeAttribute('id'); });
+    face.appendChild(copy);
+    face.style.width = at.cw + 'px';
+    face.style.height = at.ch + 'px';
+    face.style.setProperty('--xp-w', at.cw + 'px');
+    face.style.transform = 'scale(' + (at.bw / at.cw).toFixed(5) + ',' + (at.bh / at.ch).toFixed(5) + ')';
+  }
+
+  /** Hover lift off on the stage until the pointer next moves: no spring as the card is handed back. */
+  function holdHover() {
+    stage.classList.add('is-landing');
+    function free() {
+      if (opened) return;
+      stage.classList.remove('is-landing');
+      window.removeEventListener('pointermove', free, true);
+      window.removeEventListener('pointerdown', free, true);
+    }
+    window.addEventListener('pointermove', free, true);
+    window.addEventListener('pointerdown', free, true);
   }
 
   function openRole(i) {
@@ -508,18 +572,21 @@
       if (dialog.animate) opened.anims = [dialog.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' })];
       return;
     }
-    var start = fromCard(d.card);
+    holdHover();
+    var at = onCard(d);
+    dressFace(d, at);
     d.slide.style.visibility = 'hidden';
     dialog.classList.add('is-flying');
     var opts = function (duration, delay) { return { duration: duration, delay: delay || 0, easing: EASE, fill: 'backwards' }; };
-    var fly = shot.animate([{ transform: start, borderRadius: '16px' }, { transform: 'none' }], opts(FLY));
+    var fly = shot.animate([{ transform: at.transform, borderRadius: at.radius, boxShadow: at.shadow }, { transform: 'none' }], opts(FLY));
     opened.anims = [
       fly,
+      face.animate([{ opacity: 1 }, { opacity: 0, offset: 0.4 }, { opacity: 0 }], { duration: FLY, easing: 'linear', fill: 'backwards' }),
       scrim.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 380, easing: 'ease-out', fill: 'backwards' }),
       info.animate([{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 1, transform: 'none' }], opts(520, 200)),
       closeButton.animate([{ opacity: 0, transform: 'scale(.6)' }, { opacity: 1, transform: 'none' }], opts(420, 260))
     ];
-    fly.finished.then(function () { dialog.classList.remove('is-flying'); }, function () {});
+    fly.finished.then(function () { if (opened && !opened.closing) dialog.classList.remove('is-flying'); }, function () {});
   }
 
   function closeRole() {
@@ -527,7 +594,6 @@
     var o = opened;
     o.closing = true;
     var d = data[o.index];
-    o.anims.forEach(function (a) { try { a.finish(); } catch (e) { /* already done */ } });
 
     function done() {
       dialog.hidden = true;
@@ -541,6 +607,7 @@
     }
 
     if (calm || !shot.animate) {
+      o.anims.forEach(function (a) { try { a.finish(); } catch (e) { /* already done */ } });
       if (!dialog.animate) { done(); return; }
       dialog.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: 'ease-in', fill: 'forwards' }).finished.then(function () {
         dialog.getAnimations().forEach(function (a) { a.cancel(); });
@@ -548,17 +615,32 @@
       }, done);
       return;
     }
+
+    // Closed while still opening: carry on from where everything is now, not from the end.
+    var from = {
+      shot: getComputedStyle(shot).transform, radius: getComputedStyle(shot).borderRadius, shadow: getComputedStyle(shot).boxShadow,
+      face: getComputedStyle(face).opacity, scrim: getComputedStyle(scrim).opacity,
+      info: getComputedStyle(info).opacity, close: getComputedStyle(closeButton).opacity
+    };
+    o.anims.forEach(function (a) { try { a.cancel(); } catch (e) { /* already done */ } });
+    holdHover();
     dialog.classList.add('is-flying');
-    d.slide.style.visibility = '';
-    var end = fromCard(d.card);
-    d.slide.style.visibility = 'hidden';
-    var opts = { duration: FLY * 0.8, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' };
-    var back = shot.animate([{ transform: 'none' }, { transform: end, borderRadius: '16px' }], opts);
-    scrim.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FLY * 0.7, easing: 'ease-in', fill: 'forwards' });
-    info.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(10px)' }], { duration: 180, fill: 'forwards' });
-    closeButton.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' });
+    // Measured at rest (no transform on the picture) and with the hover lift off.
+    var at = onCard(d);
+    dressFace(d, at);
+    var dur = FLY * 0.85;
+    var back = shot.animate([
+      { transform: from.shot === 'none' ? 'none' : from.shot, borderRadius: from.radius, boxShadow: from.shadow },
+      { transform: at.transform, borderRadius: at.radius, boxShadow: at.shadow }
+    ], { duration: dur, easing: 'cubic-bezier(.32,.72,.22,1)', fill: 'forwards' });
+    face.animate([{ opacity: from.face }, { opacity: from.face, offset: 0.35 }, { opacity: 1 }], { duration: dur, easing: 'ease-in-out', fill: 'forwards' });
+    scrim.animate([{ opacity: from.scrim }, { opacity: 0 }], { duration: dur, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' });
+    info.animate([{ opacity: from.info }, { opacity: 0, transform: 'translateY(10px)' }], { duration: 180, fill: 'forwards' });
+    closeButton.animate([{ opacity: from.close }, { opacity: 0 }], { duration: 160, fill: 'forwards' });
     back.finished.then(function () {
-      [shot, scrim, info, closeButton].forEach(function (el) {
+      // Card first, then the picture goes: both in the same frame, so nothing blinks.
+      d.slide.style.visibility = '';
+      [shot, face, scrim, info, closeButton].forEach(function (el) {
         el.getAnimations().forEach(function (a) { a.cancel(); });
       });
       done();
@@ -604,7 +686,7 @@
   });
 
   var hashed = indexFromHash();
-  var start = hashed >= 0 ? hashed : count - 1;
+  var start = hashed >= 0 ? hashed : 0;
   if (hashed >= 0) {
     // The browser's own jump to the #role comes later, once the page has loaded: undo it too.
     window.scrollTo(0, 0);
@@ -628,4 +710,246 @@
       if (cardW !== w || cardH !== h) { lastPainted = null; paint(); }
     });
   });
+})();
+
+/*
+ * Toolkit: a small neural network. On wide screens the four groups are an input layer on the
+ * left and each skill is a node on the right, joined by curves in an svg. Hovering or focusing a
+ * group or a skill lights its links; a faint pulse runs along the links now and then (none under
+ * reduced motion, and paused while the diagram is off screen). On phones, and without this file,
+ * it stays a plain stacked list (see experience.css).
+ *
+ * Keyboard: Tab reaches each group; Right or Down goes into its skills, Up and Down walk them,
+ * Left or Escape goes back to the group.
+ */
+(function () {
+  'use strict';
+
+  var net = document.querySelector('.xp-net');
+  if (!net) return;
+  var SVG = 'http://www.w3.org/2000/svg';
+  var calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var wide = window.matchMedia('(min-width: 860px)');
+
+  var groups = [].slice.call(net.querySelectorAll('.xp-net-group')).map(function (g) {
+    return { hub: g.querySelector('.xp-net-hub'), skills: [].slice.call(g.querySelectorAll('.xp-net-skill')), wires: [] };
+  });
+  var row = 1;
+  groups.forEach(function (g, gi) {
+    g.hub.tabIndex = 0;
+    g.hub.dataset.row = row + ' / span ' + g.skills.length;
+    g.skills.forEach(function (s) { s.tabIndex = -1; s.dataset.row = String(row++); s.dataset.group = gi; });
+  });
+
+  var svg = document.createElementNS(SVG, 'svg');
+  svg.setAttribute('class', 'xp-net-wires');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('focusable', 'false');
+  var n = 0;
+  groups.forEach(function (g) {
+    g.skills.forEach(function (s) {
+      var path = document.createElementNS(SVG, 'path');
+      path.id = 'xp-wire-' + (n++);
+      svg.appendChild(path);
+      g.wires.push(path);
+      s.wire = path;
+    });
+  });
+  // Pulses: each link carries a dot now and then, about a quarter of the time, at its own pace.
+  if (!calm) {
+    groups.forEach(function (g) {
+      g.wires.forEach(function (path) {
+        var dur = 6 + Math.random() * 5;
+        var dot = document.createElementNS(SVG, 'circle');
+        dot.setAttribute('r', '2.6');
+        dot.setAttribute('opacity', '0');
+        var begin = (-Math.random() * dur).toFixed(2) + 's';
+        dot.innerHTML =
+          '<animateMotion dur="' + dur.toFixed(2) + 's" begin="' + begin + '" repeatCount="indefinite" calcMode="linear" keyPoints="0;1;1" keyTimes="0;0.26;1"><mpath href="#' + path.id + '"/></animateMotion>' +
+          '<animate attributeName="opacity" dur="' + dur.toFixed(2) + 's" begin="' + begin + '" repeatCount="indefinite" values="0;.9;.9;0;0" keyTimes="0;0.04;0.22;0.26;1"/>';
+        svg.appendChild(dot);
+      });
+    });
+  }
+
+  function draw() {
+    if (!net.classList.contains('is-wired')) return;
+    var box = net.getBoundingClientRect();
+    groups.forEach(function (g) {
+      var h = g.hub.getBoundingClientRect();
+      var sx = h.right - box.left, sy = h.top + h.height / 2 - box.top;
+      g.skills.forEach(function (s) {
+        var r = s.getBoundingClientRect();
+        var ex = r.left - box.left + 1, ey = r.top + r.height / 2 - box.top;
+        var dx = (ex - sx) * 0.5;
+        s.wire.setAttribute('d', 'M' + sx.toFixed(1) + ' ' + sy.toFixed(1) + ' C' + (sx + dx).toFixed(1) + ' ' + sy.toFixed(1) + ' ' + (ex - dx).toFixed(1) + ' ' + ey.toFixed(1) + ' ' + ex.toFixed(1) + ' ' + ey.toFixed(1));
+      });
+    });
+  }
+
+  function layout() {
+    var on = wide.matches;
+    net.classList.toggle('is-wired', on);
+    groups.forEach(function (g) {
+      g.hub.style.gridRow = on ? g.hub.dataset.row : '';
+      g.skills.forEach(function (s) { s.style.gridRow = on ? s.dataset.row : ''; });
+    });
+    if (on && !svg.parentNode) net.insertBefore(svg, net.firstChild);
+    if (!on && svg.parentNode) svg.parentNode.removeChild(svg);
+    draw();
+  }
+
+  /* lighting */
+  function light(gi, skill) {
+    net.classList.add('is-lit');
+    groups.forEach(function (g, i) {
+      var mine = i === gi;
+      g.hub.classList.toggle('is-on', mine);
+      g.skills.forEach(function (s) {
+        var on = mine && (!skill || s === skill);
+        s.classList.toggle('is-on', on);
+        s.wire.classList.toggle('is-on', on);
+      });
+    });
+  }
+  function dark() {
+    net.classList.remove('is-lit');
+    [].forEach.call(net.querySelectorAll('.is-on'), function (el) { el.classList.remove('is-on'); });
+  }
+  groups.forEach(function (g, gi) {
+    function hub() { light(gi, null); }
+    g.hub.addEventListener('pointerenter', hub);
+    g.hub.addEventListener('focus', hub);
+    g.skills.forEach(function (s) {
+      function one() { light(gi, s); }
+      s.addEventListener('pointerenter', one);
+      s.addEventListener('focus', one);
+    });
+  });
+  net.addEventListener('pointerleave', function () { if (!net.contains(document.activeElement)) dark(); });
+  net.addEventListener('pointerout', function (e) {
+    // Off a node but still inside the diagram: back to nothing lit, unless focus is in it.
+    var to = e.relatedTarget;
+    if (to && (to.closest('.xp-net-hub') || to.closest('.xp-net-skill'))) return;
+    if (!net.contains(document.activeElement)) dark();
+  });
+  net.addEventListener('focusout', function (e) { if (!net.contains(e.relatedTarget)) dark(); });
+
+  /* keyboard */
+  net.addEventListener('keydown', function (e) {
+    var t = e.target, go = null;
+    var gi = groups.findIndex(function (g) { return g.hub === t; });
+    if (gi >= 0) {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') go = groups[gi].skills[0];
+      else if (e.key === 'ArrowUp' && gi > 0) go = groups[gi - 1].hub;
+    } else if (t.classList.contains('xp-net-skill')) {
+      var g = groups[+t.dataset.group], i = g.skills.indexOf(t);
+      if (e.key === 'ArrowDown') go = g.skills[Math.min(i + 1, g.skills.length - 1)];
+      else if (e.key === 'ArrowUp') go = i > 0 ? g.skills[i - 1] : g.hub;
+      else if (e.key === 'ArrowLeft' || e.key === 'Escape') go = g.hub;
+    }
+    if (go) { e.preventDefault(); go.focus(); }
+  });
+
+  // Pulses only run while the diagram is on screen.
+  if (!calm && 'IntersectionObserver' in window && svg.pauseAnimations) {
+    new IntersectionObserver(function (entries) {
+      if (entries[0].isIntersecting) svg.unpauseAnimations(); else svg.pauseAnimations();
+    }).observe(net);
+  }
+
+  layout();
+  if (wide.addEventListener) wide.addEventListener('change', layout);
+  if ('ResizeObserver' in window) new ResizeObserver(draw).observe(net);
+  else window.addEventListener('resize', draw);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
+})();
+
+/*
+ * Certificates: a sideways row that snaps card by card. The arrows move one card; a mouse can
+ * drag it; touch and trackpads scroll it natively; with focus on it the arrow keys scroll it.
+ * A certificate whose <li> has data-scan shows img/experience/certs/<data-cert>.webp instead of
+ * its drawn card (see the note at the top of src/pages/experience.html).
+ */
+(function () {
+  'use strict';
+
+  var row = document.querySelector('.xp-certs');
+  if (!row) return;
+  var arrows = document.querySelector('.xp-certs-arrows');
+  var prev = arrows && arrows.querySelector('[data-dir="-1"]');
+  var next = arrows && arrows.querySelector('[data-dir="1"]');
+  var calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  [].forEach.call(row.querySelectorAll('.xp-cert[data-scan]'), function (li) {
+    var card = li.querySelector('.xp-cert-card');
+    var title = li.querySelector('.xp-cert-title');
+    var img = new Image();
+    img.className = 'xp-cert-scan';
+    img.alt = (title ? title.textContent : 'Certificate') + ', certificate';
+    img.decoding = 'async';
+    img.draggable = false;
+    img.onload = function () { if (card && card.parentNode) card.parentNode.replaceChild(img, card); };
+    img.src = 'img/experience/certs/' + li.getAttribute('data-cert') + '.webp';
+  });
+
+  function stepSize() {
+    var first = row.querySelector('.xp-cert');
+    if (!first) return row.clientWidth;
+    var gap = parseFloat(getComputedStyle(row).columnGap) || 0;
+    return first.getBoundingClientRect().width + gap;
+  }
+  function update() {
+    var max = row.scrollWidth - row.clientWidth;
+    if (arrows) arrows.hidden = max < 4;
+    if (prev) prev.disabled = row.scrollLeft < 4;
+    if (next) next.disabled = row.scrollLeft > max - 4;
+    row.classList.toggle('has-before', row.scrollLeft > 4);
+    row.classList.toggle('has-after', row.scrollLeft < max - 4);
+  }
+  function move(dir) { row.scrollBy({ left: dir * stepSize(), behavior: calm ? 'auto' : 'smooth' }); }
+  if (prev) prev.addEventListener('click', function () { move(-1); });
+  if (next) next.addEventListener('click', function () { move(1); });
+  row.addEventListener('scroll', update, { passive: true });
+  window.addEventListener('resize', update);
+  row.addEventListener('keydown', function (e) {
+    if (e.target !== row) return;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); move(e.key === 'ArrowRight' ? 1 : -1); }
+  });
+
+  // Mouse drag; on release it settles on the nearest card.
+  var drag = null;
+  row.addEventListener('pointerdown', function (e) {
+    if (e.pointerType !== 'mouse' || e.button !== 0) return;
+    drag = { x: e.clientX, left: row.scrollLeft, moved: false, id: e.pointerId };
+  });
+  row.addEventListener('pointermove', function (e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    var dx = e.clientX - drag.x;
+    if (!drag.moved) {
+      if (Math.abs(dx) < 5) return;
+      drag.moved = true;
+      row.classList.add('is-grabbing');
+      try { row.setPointerCapture(e.pointerId); } catch (err) { /* gone */ }
+    }
+    row.scrollLeft = drag.left - dx;
+  });
+  function end(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    var d = drag;
+    drag = null;
+    if (!d.moved) return;
+    var step = stepSize();
+    var to = Math.round(row.scrollLeft / step) * step;
+    row.classList.remove('is-grabbing');
+    // Snapping comes back on with the class gone; scroll to the card it will snap to anyway.
+    row.scrollTo({ left: to, behavior: calm ? 'auto' : 'smooth' });
+  }
+  row.addEventListener('pointerup', end);
+  row.addEventListener('pointercancel', end);
+  row.addEventListener('dragstart', function (e) { e.preventDefault(); });
+  // A drag that ends over a card is not a click.
+  row.addEventListener('click', function (e) { if (row.classList.contains('is-grabbing')) e.preventDefault(); }, true);
+
+  update();
 })();

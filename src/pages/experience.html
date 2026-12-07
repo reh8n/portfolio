@@ -1,6 +1,6 @@
 <!--
 title: Experience, Rehan Ali
-description: Roles, internships, Model UN record, toolkit and certificates of Rehan Ali, student founder in Dubai.
+description: Roles, internships, achievements, Model UN record, toolkit and certificates of Rehan Ali, student founder in Dubai.
 page: experience
 css: css/experience.css
 js: js/experience.js
@@ -17,14 +17,37 @@ bottom of each card sits under a dark fade with white text. A missing picture le
 
 Each role: data-short is the label on the date line. The card shows .xp-when, .xp-name and
 .xp-where; the open role shows all of .xp-text, including .xp-desc. Keep roles newest first here:
-the script lays them out oldest on the left.
+the carousel shows them in this order, newest on the left, and opens on the first one.
+
+ACHIEVEMENT LOGOS: small files in img/experience/logos/ (about 96 pixels across, PNG, WebP or
+SVG, transparent background). Each sits on a light rounded tile. An entry without a logo uses
+.xp-mono, a tile with initials. Sources are in img/experience/CREDITS.md.
+
+CERTIFICATE SCANS: each certificate below is drawn as a card in HTML. To show the real scan
+instead, save it as img/experience/certs/<slug>.webp, where <slug> is the data-cert value on its
+<li> (for example img/experience/certs/google-ai.webp), then add data-scan to that <li>:
+  <li class="xp-cert" data-cert="google-ai" data-scan>
+Landscape, about 1200 x 850 pixels, WebP, under about 150 KB. js/experience.js then swaps the drawn
+card for the picture (its alt text is the course title). The data-scan flag is there because asking
+the server for a file that is not there yet would log a 404 error in the console on every visit.
 -->
 <main class="xp" id="main">
   <section class="xp-first" aria-labelledby="xp-title">
     <h1 class="xp-title" id="xp-title">Experience</h1>
 
-    <div class="xp-carousel" aria-roledescription="carousel" aria-label="Roles, 2023 to now">
+    <div class="xp-carousel" aria-roledescription="carousel" aria-label="Roles, newest first">
       <ol class="xp-track">
+        <li class="xp-slide" id="nasa-space-apps" data-short="2026">
+          <div class="xp-card">
+            <div class="xp-pic"><img src="img/experience/nasa-space-apps.webp" width="720" height="960" alt=""></div>
+            <div class="xp-text">
+              <p class="xp-when">2026</p>
+              <h2 class="xp-name">Global Nominee</h2>
+              <p class="xp-where">NASA Space Apps Challenge</p>
+              <p class="xp-desc">Named a Global Nominee in the NASA Space Apps Challenge in 2026.</p>
+            </div>
+          </div>
+        </li>
         <li class="xp-slide" id="steminds" data-short="Oct 2026">
           <div class="xp-card">
             <div class="xp-pic"><img src="img/experience/co-president-steminds.webp" width="720" height="960" alt=""></div>
@@ -36,11 +59,11 @@ the script lays them out oldest on the left.
             </div>
           </div>
         </li>
-        <li class="xp-slide" id="head-of-logistics" data-short="Sep 2026">
+        <li class="xp-slide" id="head-of-logistics" data-short="2026/27">
           <div class="xp-card">
             <div class="xp-pic"><img src="img/experience/head-of-logistics.webp" width="720" height="960" alt=""></div>
             <div class="xp-text">
-              <p class="xp-when">Sep 2026 to present</p>
+              <p class="xp-when">2026 to 2027</p>
               <h2 class="xp-name">Head of Logistics</h2>
               <p class="xp-where">Youth Entrepreneur Society, Dubai</p>
               <p class="xp-desc">Elected Logistics Director for 2027 to 2028. I plan the logistics for society events, work out what we need and by when, and sit with the exec team until the plan is something we can actually run.</p>
@@ -65,7 +88,7 @@ the script lays them out oldest on the left.
               <p class="xp-when">Jun 2026 to present</p>
               <h2 class="xp-name">Senior Jacket Provider</h2>
               <p class="xp-where">GFS Class of 2027, Dubai</p>
-              <p class="xp-desc">I started this one myself and ran all of it. Budget and pricing, collecting payments, the legal reading and the contract that got it approved, finding a manufacturer, negotiating, visiting the factory, then the voting, the orders and getting jackets to people. I built the site, front and back. Branding and social passed 70,000 organic views.</p>
+              <p class="xp-desc">I started this one with one other person, and the two of us ran all of it. Budget and pricing, collecting payments, the legal reading and the contract that got it approved, finding a manufacturer, negotiating, visiting the factory, then the voting, the orders and getting jackets to people. Revenue crossed AED 70,000. I built the site, front and back. Branding and social passed 70,000 organic views.</p>
             </div>
           </div>
         </li>
@@ -102,105 +125,195 @@ the script lays them out oldest on the left.
             </div>
           </div>
         </li>
-        <li class="xp-slide" id="also" data-short="2023 to 2026">
-          <div class="xp-card">
-            <div class="xp-pic"><img src="img/experience/also.webp" width="720" height="960" alt=""></div>
-            <div class="xp-text">
-              <p class="xp-when">2023 to 2026</p>
-              <h2 class="xp-name">Also</h2>
-              <p class="xp-where">Shorter engagements</p>
-              <p class="xp-desc">Represented the UAE in basketball at the Gulf Arts and Sports Festival with Global Encounters, 2025. Featured in a promotional reel for Hushh Dxb, 2026. Organised an event for Foundation Stage students at Cambridge International School Dubai, 2023. Placed 5th of 40 teams in AeroQuest at the American University of Sharjah, 2023. Won the Cambridge Cup Physics Competition and an Innovative Solution Award, and placed at the First Lego League UAE. Client website work is ongoing, from static builds to SEO, animation and 3D.</p>
-            </div>
-          </div>
-        </li>
       </ol>
     </div>
   </section>
 
   <div class="xp-more">
-    <header class="xp-head rise">
-      <p class="eyebrow">Experience</p>
-      <h2 class="xp-head-line">Software and operations, <em>both ends.</em></h2>
-      <p class="lead">Where I have worked, what I have run and what I picked up along the way.</p>
-    </header>
-
-    <section class="section">
-      <div class="section-head rise">
-        <h2>Model UN and debate</h2>
-        <p>Ten conferences since 2020, on both sides of the placard.</p>
-      </div>
-      <ul class="record rise">
-        <li><span class="yr">2026</span><span class="what">Co-Chair, UNODC</span><span class="at">CISMUN</span></li>
-        <li><span class="yr">2026</span><span class="what">Honorary Mention</span><span class="at">COP30</span></li>
-        <li><span class="yr">2025</span><span class="what">Runner-up Best Delegate</span><span class="at">CISMUN, HSC Advanced</span></li>
-        <li><span class="yr">2020</span><span class="what">Best Delegate</span><span class="at">Best Debate Team</span></li>
-        <li><span class="yr">2020</span><span class="what">Runner-up Best Delegate</span><span class="at">UNHCR Senior</span></li>
-      </ul>
-      <p class="note rise">Delegate at CISMUN 2024, CISMUN Internal 2024 and 2025, GFSMUN 2024, and CLC 2024 and 2025.</p>
-    </section>
-
-    <section class="section">
-      <div class="section-head rise">
-        <h2>Toolkit</h2>
-        <p>What I reach for.</p>
-      </div>
-      <div class="split">
-        <div class="panel rise">
-          <h3>AI and agents</h3>
-          <ul class="chips"><li class="chip">AI coding agents</li><li class="chip">Agent-to-agent protocols</li><li class="chip">Multi-agent workflows</li><li class="chip">Context management</li><li class="chip">Token optimisation</li><li class="chip">Claude</li></ul>
+    <div class="xp-pair">
+      <section class="xp-col" aria-labelledby="xp-honours-title">
+        <div class="section-head rise">
+          <h2 id="xp-honours-title">Achievements and honours</h2>
         </div>
-        <div class="panel rise" style="--i:1">
-          <h3>Local and tooling</h3>
-          <ul class="chips"><li class="chip">Ollama</li><li class="chip">OpenJarvis</li><li class="chip">n8n</li><li class="chip">API integrations</li><li class="chip">Python packages and CLIs</li></ul>
-        </div>
-        <div class="panel rise">
-          <h3>Product and web</h3>
-          <ul class="chips"><li class="chip">Offline-first web apps</li><li class="chip">SEO</li><li class="chip">Animation and 3D</li><li class="chip">Payment flows</li></ul>
-        </div>
-        <div class="panel rise" style="--i:1">
-          <h3>Business</h3>
-          <ul class="chips"><li class="chip">Supplier sourcing</li><li class="chip">Unit costing</li><li class="chip">Pricing and VAT</li><li class="chip">Logistics</li><li class="chip">Marketing</li></ul>
-        </div>
-      </div>
-    </section>
-
-    <section class="section">
-      <div class="section-head rise">
-        <h2>Certificates</h2>
-      </div>
-      <div class="panel rise">
-        <ul class="plain">
-          <li>Code Yourself! An Introduction to Programming</li>
-          <li>Business Analysis and Process Management</li>
-          <li>Google AI</li>
-          <li>Build a free website with WordPress</li>
-          <li>Getting Started with Microsoft Excel</li>
+        <ul class="xp-honours rise">
+          <li>
+            <span class="xp-logo"><img src="img/experience/logos/hushh-dxb.webp" width="96" height="96" alt="Hushh Dxb logo" loading="lazy"></span>
+            <span class="xp-honour"><strong>Featured in a promotional reel</strong><span>Hushh Dxb</span></span>
+            <span class="xp-year">2026</span>
+          </li>
+          <li>
+            <span class="xp-logo"><img src="img/experience/logos/global-encounters.webp" width="84" height="83" alt="Global Encounters logo" loading="lazy"></span>
+            <span class="xp-honour"><strong>Represented the UAE in basketball</strong><span>Gulf Arts and Sports Festival, Global Encounters</span></span>
+            <span class="xp-year">2025</span>
+          </li>
+          <li>
+            <span class="xp-logo"><img src="img/experience/logos/cambridge-international-school-dubai.webp" width="82" height="96" alt="Cambridge International School Dubai logo" loading="lazy"></span>
+            <span class="xp-honour"><strong>Organised an event for Foundation Stage students</strong><span>Cambridge International School Dubai</span></span>
+            <span class="xp-year">2023</span>
+          </li>
+          <li>
+            <span class="xp-logo"><img src="img/experience/logos/american-university-of-sharjah.png" width="78" height="29" alt="American University of Sharjah logo" loading="lazy"></span>
+            <span class="xp-honour"><strong>5th of 40 teams in AeroQuest</strong><span>American University of Sharjah</span></span>
+            <span class="xp-year">2023</span>
+          </li>
+          <li>
+            <span class="xp-logo xp-mono" aria-hidden="true">CC</span>
+            <span class="xp-honour"><strong>Won the Cambridge Cup Physics Competition</strong></span>
+            <span class="xp-year"></span>
+          </li>
+          <li>
+            <span class="xp-logo xp-mono" aria-hidden="true">IS</span>
+            <span class="xp-honour"><strong>Won an Innovative Solution Award</strong></span>
+            <span class="xp-year"></span>
+          </li>
+          <li>
+            <span class="xp-logo"><img src="img/experience/logos/first-lego-league.webp" width="96" height="57" alt="FIRST LEGO League logo" loading="lazy"></span>
+            <span class="xp-honour"><strong>Placed at the FIRST LEGO League UAE</strong><span>FIRST LEGO League</span></span>
+            <span class="xp-year"></span>
+          </li>
+          <li>
+            <span class="xp-logo xp-mono xp-mono-code" aria-hidden="true">&lt;/&gt;</span>
+            <span class="xp-honour"><strong>Client website work</strong><span>From static builds to SEO, animation and 3D</span></span>
+            <span class="xp-year">Ongoing</span>
+          </li>
         </ul>
+      </section>
+
+      <section class="xp-col" aria-labelledby="xp-mun-title">
+        <div class="section-head rise">
+          <h2 id="xp-mun-title">Model UN and debate</h2>
+          <p>Ten conferences since 2020.</p>
+        </div>
+        <div class="xp-table-wrap rise">
+          <table class="xp-mun">
+            <caption class="sr-only">Model UN and debate record, newest first</caption>
+            <thead>
+              <tr><th scope="col">Year</th><th scope="col">Role or award</th><th scope="col">Where</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>2026</td><th scope="row">Co-Chair, UNODC</th><td>CISMUN</td></tr>
+              <tr><td>2026</td><th scope="row">Honorary Mention</th><td>COP30</td></tr>
+              <tr><td>2025</td><th scope="row">Runner-up Best Delegate</th><td>CISMUN, HSC Advanced</td></tr>
+              <tr><td>2020</td><th scope="row">Best Delegate</th><td>Best Debate Team</td></tr>
+              <tr><td>2020</td><th scope="row">Runner-up Best Delegate</th><td>UNHCR Senior</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="note rise">Delegate at CISMUN 2024, CISMUN Internal 2024 and 2025, GFSMUN 2024, and CLC 2024 and 2025.</p>
+      </section>
+    </div>
+
+    <section class="section" aria-labelledby="xp-tools-title">
+      <div class="section-head rise">
+        <h2 id="xp-tools-title">Toolkit</h2>
+        <p>What I reach for, and how it connects.</p>
+      </div>
+      <div class="xp-net rise">
+        <div class="xp-net-group">
+          <h3 class="xp-net-hub"><span class="xp-net-node" aria-hidden="true"></span>AI and agents</h3>
+          <ul class="xp-net-skills">
+            <li class="xp-net-skill">AI coding agents</li>
+            <li class="xp-net-skill">Agent-to-agent protocols</li>
+            <li class="xp-net-skill">Multi-agent workflows</li>
+            <li class="xp-net-skill">Context management</li>
+            <li class="xp-net-skill">Token optimisation</li>
+            <li class="xp-net-skill">Claude</li>
+          </ul>
+        </div>
+        <div class="xp-net-group">
+          <h3 class="xp-net-hub"><span class="xp-net-node" aria-hidden="true"></span>Local and tooling</h3>
+          <ul class="xp-net-skills">
+            <li class="xp-net-skill">Ollama</li>
+            <li class="xp-net-skill">OpenJarvis</li>
+            <li class="xp-net-skill">n8n</li>
+            <li class="xp-net-skill">API integrations</li>
+            <li class="xp-net-skill">Python packages and CLIs</li>
+          </ul>
+        </div>
+        <div class="xp-net-group">
+          <h3 class="xp-net-hub"><span class="xp-net-node" aria-hidden="true"></span>Product and web</h3>
+          <ul class="xp-net-skills">
+            <li class="xp-net-skill">Offline-first web apps</li>
+            <li class="xp-net-skill">SEO</li>
+            <li class="xp-net-skill">Animation and 3D</li>
+            <li class="xp-net-skill">Payment flows</li>
+          </ul>
+        </div>
+        <div class="xp-net-group">
+          <h3 class="xp-net-hub"><span class="xp-net-node" aria-hidden="true"></span>Business</h3>
+          <ul class="xp-net-skills">
+            <li class="xp-net-skill">Supplier sourcing</li>
+            <li class="xp-net-skill">Unit costing</li>
+            <li class="xp-net-skill">Pricing and VAT</li>
+            <li class="xp-net-skill">Logistics</li>
+            <li class="xp-net-skill">Marketing</li>
+          </ul>
+        </div>
       </div>
     </section>
 
-    <section class="section">
+    <section class="section" aria-labelledby="xp-certs-title">
       <div class="section-head rise">
-        <h2>Off screen</h2>
+        <h2 id="xp-certs-title">Certificates</h2>
+        <div class="xp-certs-arrows" hidden>
+          <button class="xp-arrow" type="button" data-dir="-1" aria-label="Previous certificate"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+          <button class="xp-arrow" type="button" data-dir="1" aria-label="Next certificate"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+        </div>
       </div>
-      <ul class="quad">
-        <li class="rise"><h3>Guitar</h3><p>Acoustic and electric. Fingerpicking now, working toward solos.</p></li>
-        <li class="rise" style="--i:1"><h3>Basketball</h3><p>Still training. The target is dunking.</p></li>
-        <li class="rise" style="--i:2"><h3>Boxing</h3><p>Second sport. Much harder than it looks.</p></li>
-        <li class="rise" style="--i:3"><h3>Strength</h3><p>Lifting, tracked, with numbers I want to hit.</p></li>
+      <ul class="xp-certs rise" tabindex="0" role="region" aria-label="Certificates, scroll sideways">
+        <li class="xp-cert" data-cert="code-yourself">
+          <div class="xp-cert-card">
+            <p class="xp-cert-kind">Certificate</p>
+            <h3 class="xp-cert-title">Code Yourself! An Introduction to Programming</h3>
+            <p class="xp-cert-by">The University of Edinburgh, on Coursera</p>
+            <span class="xp-cert-seal" aria-hidden="true"></span>
+          </div>
+        </li>
+        <li class="xp-cert" data-cert="business-analysis">
+          <div class="xp-cert-card">
+            <p class="xp-cert-kind">Certificate</p>
+            <h3 class="xp-cert-title">Business Analysis and Process Management</h3>
+            <p class="xp-cert-by">Coursera Project Network</p>
+            <span class="xp-cert-seal" aria-hidden="true"></span>
+          </div>
+        </li>
+        <li class="xp-cert" data-cert="google-ai">
+          <div class="xp-cert-card">
+            <p class="xp-cert-kind">Certificate</p>
+            <h3 class="xp-cert-title">Google AI</h3>
+            <span class="xp-cert-seal" aria-hidden="true"></span>
+          </div>
+        </li>
+        <li class="xp-cert" data-cert="wordpress">
+          <div class="xp-cert-card">
+            <p class="xp-cert-kind">Certificate</p>
+            <h3 class="xp-cert-title">Build a free website with WordPress</h3>
+            <p class="xp-cert-by">Coursera Project Network</p>
+            <span class="xp-cert-seal" aria-hidden="true"></span>
+          </div>
+        </li>
+        <li class="xp-cert" data-cert="excel">
+          <div class="xp-cert-card">
+            <p class="xp-cert-kind">Certificate</p>
+            <h3 class="xp-cert-title">Getting Started with Microsoft Excel</h3>
+            <p class="xp-cert-by">Coursera Project Network</p>
+            <span class="xp-cert-seal" aria-hidden="true"></span>
+          </div>
+        </li>
       </ul>
     </section>
 
     <p class="xp-credits">Role pictures from Wikimedia Commons:
+      <a href="https://commons.wikimedia.org/wiki/File:ISS059-E-113890_-_View_of_United_Arab_Emirates_-_Emirate_of_Sharjah_-_Emirate_of_Ajman_(cropped).jpg">NASA Johnson Space Center</a> (public domain),
       <a href="https://commons.wikimedia.org/wiki/File:Robotics_Challenge_(5191840).jpg">Mary Davis, US Army</a> (public domain),
       <a href="https://commons.wikimedia.org/wiki/File:USMC-100914-M-0646Q-45.jpg">US Marine Corps</a> (public domain),
       <a href="https://commons.wikimedia.org/wiki/File:CSS_code_on_a_screen_(Unsplash).jpg">Sai Kiran Anagani</a> (CC0),
       <a href="https://commons.wikimedia.org/wiki/File:Letter_jackets,_Rome,_GA.jpg">JJonahJackalope</a> (CC BY-SA 4.0),
       <a href="https://commons.wikimedia.org/wiki/File:2011-06-07_Basketball_in_hoop_still_shot.jpg">Ildar Sagdejev</a> (CC BY-SA 4.0),
       <a href="https://commons.wikimedia.org/wiki/File:Tableau_des_d%C3%A9penses_de_la_Marine_d%27Angleterre,_depuis_l%27ann%C3%A9e_1720_jusqu%27en_1786,_W._Playfair_invenit._(IA_dr_tableau-des-dpenses-de-la-marine-dangleterre-depuis-lanne-1720-jusque-14319059).jpg">William Playfair</a> (public domain),
-      <a href="https://commons.wikimedia.org/wiki/File:Writing_with_a_fountain_pen_(Unsplash).jpg">Aaron Burden</a> (CC0),
-      <a href="https://commons.wikimedia.org/wiki/File:Blue_Darter_Trophy.jpg">RoyalxOptimum</a> (CC BY-SA 4.0).
+      <a href="https://commons.wikimedia.org/wiki/File:Writing_with_a_fountain_pen_(Unsplash).jpg">Aaron Burden</a> (CC0).
       All cropped and resized. <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0 licence</a>.
+      Logos are the property of their organisations and are shown only to name them.
     </p>
   </div>
 </main>
