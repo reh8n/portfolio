@@ -1,0 +1,299 @@
+/*
+ * Contact: the page is a desk with one sheet of letter paper on it. The form is the letter.
+ * js/contact.js writes the date, mirrors the name into the signature and, once the letter is
+ * sent, folds it into an envelope that flies off. Everything here works without that script.
+ */
+
+.lt-desk {
+  --lt-desk: var(--surface);
+  --lt-paper: #fffefa;
+  --lt-sheet-2: #f6f4ee;
+  --lt-pen: var(--accent);
+  --lt-rule: var(--line);
+  --lt-lh: clamp(28px, 4vh, 36px);
+  --lt-hand: "Snell Roundhand", "Savoye LET", "Apple Chancery", "Segoe Script", "Bradley Hand", "Brush Script MT", cursive;
+  --lt-paper-shadow: 0 1px 1px rgba(16, 20, 28, .05), 0 3px 6px -2px rgba(16, 20, 28, .08), 0 28px 60px -28px rgba(16, 20, 28, .32);
+  flex: 1;
+  display: grid;
+  min-height: 100svh;
+  padding: calc(var(--nav-top) + var(--nav-h) + 26px) var(--gutter) clamp(24px, 4vh, 44px);
+  background:
+    radial-gradient(120% 80% at 50% 38%, color-mix(in srgb, var(--bg) 55%, transparent), transparent 70%),
+    var(--lt-desk);
+}
+[data-theme="dark"] .lt-desk {
+  --lt-paper: #1d2025;
+  --lt-sheet-2: #171a1e;
+  --lt-paper-shadow: 0 1px 1px rgba(0, 0, 0, .5), 0 4px 8px -2px rgba(0, 0, 0, .45), 0 30px 70px -26px rgba(0, 0, 0, .9);
+  background: radial-gradient(120% 80% at 50% 38%, #171a1e, transparent 70%), var(--bg);
+}
+
+/* The desk: a card on the left, the letter in the middle, a loose stamp by its corner. */
+.lt-table {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 700px) minmax(0, 1fr);
+  grid-template-areas: "card sheet .";
+  align-items: center;
+  column-gap: clamp(24px, 3vw, 48px);
+  width: 100%;
+  max-width: 1360px;
+  margin: 0 auto;
+}
+
+.lt-sheet { grid-area: sheet; position: relative; }
+
+/* ---------- the paper ---------- */
+
+.lt-paper {
+  position: relative;
+  display: grid;
+  align-content: start;
+  padding: clamp(26px, 4.6vh, 44px) clamp(22px, 4.4vw, 58px) clamp(20px, 3.6vh, 34px);
+  border-radius: 3px;
+  background: var(--lt-paper);
+  color: var(--ink-2);
+  box-shadow: var(--lt-paper-shadow);
+  font-size: clamp(16.5px, 2.15vh, 19px);
+  line-height: var(--lt-lh);
+}
+/* A second sheet underneath, a little askew, so it reads as paper on a desk and not a card. */
+.lt-paper::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 3px;
+  background: var(--lt-sheet-2);
+  box-shadow: var(--lt-paper-shadow);
+  transform: rotate(1.4deg) translate(6px, 4px);
+}
+
+.lt-date { justify-self: end; min-height: var(--lt-lh); color: var(--muted); font-size: .86em; }
+.lt-greet { margin-top: calc(var(--lt-lh) * .35); color: var(--ink); font-weight: 600; }
+.lt-line { margin-top: calc(var(--lt-lh) * .3); text-wrap: pretty; }
+
+/* Blanks in the sentence: written in pen colour on a ruled line. */
+.lt-blank {
+  width: 13ch;
+  min-width: 8ch;
+  max-width: 100%;
+  margin: 0 .15em;
+  padding: 0 .25em;
+  border: 0;
+  border-bottom: 1.5px solid var(--faint);
+  border-radius: 0;
+  background: transparent;
+  color: var(--lt-pen);
+  font-weight: 500;
+  line-height: 1.5;
+  vertical-align: baseline;
+  transition: border-color .2s, background-color .2s;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.lt-blank-email { width: 17ch; }
+@supports (field-sizing: content) {
+  .lt-blank { field-sizing: content; width: auto; }
+}
+.lt-blank::placeholder { color: var(--faint); font-weight: 400; opacity: 1; }
+.lt-blank:hover { border-bottom-color: var(--muted); }
+.lt-blank:focus { outline: none; border-bottom: 2px solid var(--lt-pen); background: color-mix(in srgb, var(--lt-pen) 9%, transparent); }
+.lt-blank:focus-visible { outline: none; }
+.lt-blank:user-invalid { border-bottom-color: #c2260c; }
+[data-theme="dark"] .lt-blank:user-invalid { border-bottom-color: #ff8a73; }
+
+/* The topic: say it in a sentence, circle the one that fits. */
+.lt-topic { display: block; min-width: 0; margin: calc(var(--lt-lh) * .3) 0 0; padding: 0; border: 0; }
+.lt-topic-lead { margin-right: .3em; }
+.lt-pick { position: relative; display: inline-block; margin: 0 .12em; white-space: nowrap; }
+.lt-pick input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.lt-pick span { position: relative; display: inline-block; padding: 0 .3em; color: var(--muted); transition: color .2s; pointer-events: none; }
+/* The circle is drawn by hand: uneven radii and a slight turn. */
+.lt-pick span::before {
+  content: "";
+  position: absolute;
+  inset: -.05em -.15em;
+  border: 1.6px solid var(--lt-pen);
+  border-radius: 48% 54% 46% 52% / 62% 44% 58% 40%;
+  opacity: 0;
+  transform: rotate(-3deg) scale(.7);
+  transition: opacity .18s, transform .4s var(--spring);
+}
+.lt-pick input:hover + span { color: var(--ink); }
+.lt-pick input:checked + span { color: var(--lt-pen); font-weight: 500; }
+.lt-pick input:checked + span::before { opacity: 1; transform: rotate(-3deg); }
+.lt-pick input:focus-visible + span { outline: 2.5px solid var(--accent); outline-offset: 4px; border-radius: 6px; }
+
+/* The message: ruled lines that keep coming as you write. */
+.lt-ruled {
+  display: block;
+  width: 100%;
+  min-height: calc(var(--lt-lh) * 4 + 6px);
+  margin-top: calc(var(--lt-lh) * .45);
+  padding: 2px 0 4px;
+  border: 0;
+  border-radius: 0;
+  background:
+    repeating-linear-gradient(to bottom, transparent 0 calc(var(--lt-lh) - 1px), var(--lt-rule) calc(var(--lt-lh) - 1px) var(--lt-lh))
+    0 2px / 100% calc(100% - 6px) no-repeat local;
+  color: var(--lt-pen);
+  font-weight: 500;
+  line-height: var(--lt-lh);
+  resize: none;
+  overflow: hidden;
+  -webkit-appearance: none;
+  appearance: none;
+}
+@supports (field-sizing: content) {
+  .lt-ruled { field-sizing: content; }
+}
+.lt-ruled::placeholder { color: var(--faint); font-weight: 400; opacity: 1; }
+.lt-ruled:focus { outline: none; }
+.lt-ruled:focus-visible { outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent); outline-offset: 8px; border-radius: 6px; }
+
+/* Sign-off and the send button share a line. */
+.lt-close { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; margin-top: calc(var(--lt-lh) * .55); }
+.lt-yours { display: grid; color: var(--ink); line-height: 1.3; }
+.lt-sig {
+  display: block;
+  min-width: 7.5em;
+  min-height: 1.3em;
+  margin-top: .1em;
+  padding-right: .3em;
+  border-bottom: 1px dashed var(--line);
+  color: var(--lt-pen);
+  font: 400 clamp(28px, 4.4vh, 38px) / 1.25 var(--lt-hand);
+  font-style: italic;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 13em;
+}
+.lt-sig:not(:empty) { border-bottom-color: transparent; }
+.lt-send svg { transition: transform .35s var(--ease-out); }
+.lt-send:hover svg { transform: translate(3px, -3px); }
+.lt-note { margin-top: 12px; font-size: 13.5px; line-height: 1.45; max-width: none; }
+
+/* ---------- the loose stamp ---------- */
+
+.lt-stamp {
+  position: absolute;
+  z-index: 1;
+  top: -22px;
+  right: -40px;
+  width: 84px;
+  transform: rotate(7deg);
+  filter: drop-shadow(0 6px 10px rgba(16, 20, 28, .18));
+  pointer-events: none;
+}
+.lt-stamp svg, .lt-env-stamp svg { display: block; width: 100%; height: auto; }
+/* The perforated edge is a scalloped mask, so the stamp has teeth. */
+.lt-stamp svg, .lt-env-stamp svg {
+  background: #fffaf0;
+  -webkit-mask: linear-gradient(#000, #000) center / calc(100% - 7px) calc(100% - 7px) no-repeat, radial-gradient(circle at 4px 4px, transparent 2.4px, #000 2.8px) -4px -4px / 8px 8px;
+  mask: linear-gradient(#000, #000) center / calc(100% - 7px) calc(100% - 7px) no-repeat, radial-gradient(circle at 4px 4px, transparent 2.4px, #000 2.8px) -4px -4px / 8px 8px;
+}
+.lt-stamp-ink { fill: #2f55ff; stroke: none; }
+.lt-stamp-sun { fill: #ffd66b; stroke: none; }
+.lt-stamp-dune { fill: #f2a35e; stroke: none; }
+.lt-stamp-dune2 { fill: #d9773a; stroke: none; }
+.lt-stamp text, .lt-env-stamp text { fill: #fff; stroke: none; font: 700 9px/1 var(--sans); letter-spacing: .04em; }
+
+/* ---------- the return address card ---------- */
+
+.lt-card {
+  grid-area: card;
+  align-self: end;
+  justify-self: end;
+  width: 100%;
+  max-width: 300px;
+  padding: 8px;
+  border-radius: 14px;
+  background: var(--bg);
+  box-shadow: 0 1px 2px rgba(16, 20, 28, .06), 0 14px 30px -18px rgba(16, 20, 28, .3);
+}
+[data-theme="dark"] .lt-card { background: var(--surface-2); box-shadow: 0 16px 34px -18px rgba(0, 0, 0, .9); }
+.lt-card li + li { border-top: 1px dashed var(--line); }
+.lt-way { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; padding: 10px 12px; border-radius: 9px; color: inherit; text-decoration: none; transition: background-color .2s, color .2s; }
+.lt-way:hover { background: var(--ink); color: var(--on-ink); }
+.lt-way > svg { width: 18px; height: 18px; opacity: .7; }
+.lt-way small { display: block; color: inherit; opacity: .6; font-size: 12.5px; font-weight: 500; line-height: 1.3; }
+.lt-way b { display: block; font-weight: 600; font-size: 14.5px; line-height: 1.35; overflow-wrap: anywhere; }
+
+/* ---------- after sending ---------- */
+
+.lt-sent {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  padding: clamp(28px, 5vh, 52px) clamp(24px, 4.4vw, 58px);
+  border-radius: 3px;
+  background: var(--lt-paper);
+  box-shadow: var(--lt-paper-shadow);
+  outline: none;
+}
+.lt-sent:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 4px; }
+.lt-sent h2 { color: var(--ink); font-weight: 700; font-size: clamp(30px, 3.4vw, 44px); line-height: 1.05; letter-spacing: -.04em; }
+.lt-sent p { color: var(--ink-2); max-width: 44ch; }
+.lt-sent p:last-child { margin-top: 6px; }
+.lt-mark { width: 96px; height: 96px; margin: -6px 0 4px -6px; color: var(--lt-pen); opacity: .8; transform: rotate(-12deg); }
+.lt-mark circle { stroke-width: 2; }
+.lt-mark text { fill: currentColor; stroke: none; font: 700 15px/1 var(--sans); letter-spacing: .14em; }
+.lt-mark .lt-mark-date { font-size: 9px; font-weight: 600; letter-spacing: .08em; }
+
+/* While it folds, the real form stays where it is but out of sight, so the page does not jump. */
+.lt-paper.is-mailing { visibility: hidden; }
+.lt-stamp.is-used { visibility: hidden; }
+
+/* ---------- the send: fold, envelope, stamp, flight (built by js/contact.js) ---------- */
+
+.lt-scene { position: fixed; inset: 0; z-index: 55; pointer-events: none; }
+.lt-scene > * { position: absolute; }
+.lt-fold { transform-origin: 50% 50%; }
+.lt-panel { position: absolute; left: 0; width: 100%; transform-style: preserve-3d; transform: perspective(1800px) rotateX(0deg); }
+.lt-face, .lt-back { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.lt-face { overflow: hidden; transform: rotateX(0deg); }
+.lt-face > .lt-paper { position: absolute; left: 0; margin: 0; box-shadow: none; }
+.lt-face > .lt-paper::before { display: none; }
+.lt-back { background: var(--lt-sheet-2); transform: rotateX(180deg); }
+.lt-shade { position: absolute; inset: 0; background: rgba(16, 20, 28, .22); opacity: 0; }
+.lt-fold-shadow { position: absolute; inset: 0; box-shadow: var(--lt-paper-shadow); border-radius: 3px; }
+
+.lt-env-back, .lt-env-pocket, .lt-env-flap, .lt-env-front { border-radius: 4px; }
+.lt-env-back { background: color-mix(in srgb, #e9dcc2 70%, var(--lt-desk)); box-shadow: 0 24px 50px -22px rgba(16, 20, 28, .45); }
+.lt-env-pocket svg { display: block; width: 100%; height: 100%; }
+.lt-env-pocket path { stroke: none; }
+.lt-env-flap { transform-origin: 50% 0; }
+.lt-env-flap svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.lt-env-flap path { stroke: none; }
+.lt-env-front { background: #f4ead6; color: #2b2f36; box-shadow: 0 24px 50px -22px rgba(16, 20, 28, .45); }
+.lt-env-from { position: absolute; left: 7%; top: 11%; font-size: 10px; line-height: 1.3; color: #6d6a63; max-width: 50%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lt-env-to { position: absolute; left: 27%; bottom: 14%; white-space: nowrap; font: 400 26px/1.15 var(--lt-hand); font-style: italic; text-align: left; }
+.lt-env-to small { display: block; font-size: .62em; }
+.lt-env-stamp { width: 48px; filter: drop-shadow(0 2px 3px rgba(16, 20, 28, .2)); }
+.lt-env-mark { width: 86px; height: 86px; color: #3c4150; opacity: .78; }
+.lt-env-mark circle, .lt-env-mark path { stroke-width: 1.8; }
+.lt-env-mark text { fill: currentColor; stroke: none; font: 700 10px/1 var(--sans); letter-spacing: .14em; }
+.lt-env-mark .lt-mark-date { font-size: 7.5px; letter-spacing: .06em; }
+
+/* ---------- smaller screens ---------- */
+
+@media (max-width: 1360px) {
+  /* Not enough room for a card on each side: the card moves to the right of the letter. */
+  .lt-table { grid-template-columns: minmax(0, 640px) 270px; grid-template-areas: "sheet card"; justify-content: center; align-items: end; }
+  .lt-card { justify-self: start; }
+}
+@media (max-width: 1000px) {
+  .lt-table { grid-template-columns: minmax(0, 1fr); grid-template-areas: "sheet" "card"; row-gap: 28px; max-width: 660px; }
+  .lt-card { max-width: 340px; }
+}
+@media (max-width: 720px) {
+  .lt-desk { --lt-lh: 30px; padding-top: calc(var(--nav-top) + var(--nav-h) + 58px); padding-left: 14px; padding-right: 14px; }
+  .lt-paper { font-size: 16.5px; padding: 24px 20px 22px; }
+  .lt-paper::before { transform: rotate(1.2deg) translate(3px, 4px); }
+  .lt-blank, .lt-blank-email { max-width: calc(100% - .4em); }
+  .lt-close { margin-top: 18px; }
+  .lt-send { width: 100%; }
+  .lt-stamp { width: 58px; top: -26px; right: auto; left: 10px; transform: rotate(-6deg); }
+  .lt-card { max-width: none; }
+}
