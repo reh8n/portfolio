@@ -379,11 +379,13 @@ html.theme-wipe::view-transition-new(root) { animation: theme-wipe .7s var(--eas
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  justify-content: flex-end;
+  justify-content: space-between;
   gap: 14px 32px;
   padding: 0 var(--gutter) clamp(20px, 3.5vh, 40px);
 }
-.home-all { display: inline-flex; align-items: center; gap: 8px; }
+.home-all { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; }
+/* One plain sentence saying what the page is, for people and for search engines. */
+.page-note { max-width: 46ch; color: var(--muted); font-size: 14px; line-height: 1.5; text-wrap: pretty; }
 
 /* ---------- buttons, chips, small parts ---------- */
 

@@ -45,6 +45,7 @@ No typecheck, tests, lint or build exist. The site was three self-contained HTML
 - [x] 21. Unlisted card page (`card.html`, noindex, not in nav or footer): business card, Save to contacts (`rehan-ali.vcf`), skills, link to the site. QR for https://rehan-ali-labs.org/card in `tools/qr/`.
 
 - [x] 22. SEO pass: `sitemap.xml` and schema.org data written by `tools/build.py`, keyword titles and descriptions, favicon files, new `og.png`, `robots.txt` names the sitemap, 404 is noindex.
+- [x] 23. One visible sentence (`.page-note`) on home, Projects and Contact saying what the page is.
 
 ## Decisions
 - SEO targets (Rehan): his name and "Rehan Ali Labs", plus client searches in Dubai and the UAE (web design, AI automation, apps). Only titles and descriptions were rewritten; visible copy is unchanged.

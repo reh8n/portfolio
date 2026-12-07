@@ -220,3 +220,6 @@
   .cf-panel { grid-template-columns: minmax(0, 1fr); align-items: start; gap: 22px; max-width: 620px; }
   .cf-info { gap: 10px; }
 }
+
+/* The one-line description under the carousel. */
+.cf-note { margin: clamp(12px, 2vh, 22px) auto 0; padding: 0 var(--gutter); max-width: 60ch; text-align: center; }

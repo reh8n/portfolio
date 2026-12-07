@@ -297,3 +297,6 @@
   .lt-stamp { width: 58px; top: -26px; right: auto; left: 10px; transform: rotate(-6deg); }
   .lt-card { max-width: none; }
 }
+
+/* The one-line description under the desk. */
+.lt-about { margin: clamp(28px, 5vh, 56px) auto 0; max-width: 60ch; text-align: center; }
